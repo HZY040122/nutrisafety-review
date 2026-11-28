@@ -635,6 +635,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.4", "d": "2026-11-28", "t": "新功能改为可选", "items": ["摸底诊断、考纲地图、数字速记移到「设置 → 试验性功能」，默认关闭，需要时再打开", "摸底诊断关闭时，冲刺计划和复习路径不再按诊断结果调整顺序；打开后恢复，之前的诊断结果和数字卡记录都还在"]},
   {"v": "1.3", "d": "2026-11-28", "t": "新增摸底诊断、考纲地图、数字速记", "items": ["摸底诊断：每个模块抽 2 题，约 40 题、20 分钟，按模块给出得分；冲刺计划和复习路径会把弱的模块往前排", "考纲地图：把现行考纲拆成 43 条要求，每条挂上考点和题目，按「已掌握 / 进行中 / 薄弱 / 未开始」上色，点开可以直接去复习路径、练题或看知识点", "数字速记：63 张数字卡（能量系数、GI 和 BMI 分级、膳食宝塔、DRIs、限量标准、杀菌条件等），每张注明依据；有卡片和速查表两种看法", "三个新功能的记录都会跟着账号同步"]},
   {"v": "1.2", "d": "2026-11-28", "t": "加回 57 道题，换玻璃主题背景", "items": ["老师确认 1.1 版删掉的 57 道题仍有可能考，已全部加回题库（共 607 题：原 611 题里有 4 道是被拆碎的膳食结构碎片，已并回原题）；合并碎片题、重新归类考点、新食品原料注释这些修正继续保留", "液态玻璃主题的背景换成青绿色调，和强调色一致", "新增 Claude 内可访问版：在 Claude 里直接打开，进度用 Claude 账号保存"]},
   {"v": "1.1", "d": "2026-11-28", "t": "按考纲精简题库，换新配色", "items": ["对照现行考纲逐题排查，删掉 57 道考纲不要求或已过时的题：毒理学和化学致癌的细节名词、寄生虫生态学名词、福建地方产业题、RDA 旧概念和 1997 年版膳食指南、营养状况的检验和临床指标、食谱编制、已废止的 QS 制度和《食品卫生法》等", "「食物上瘾」虽然考纲没写，但 2026 年考过，继续保留", "复习指导里被拆碎的「四种膳食结构」合并回原题；60 多道归错考点的题重新归类；新资源食品的题标注了现行名称「新食品原料」", "只有一年真题，去掉所有「高频考点」标记、排序和筛选；复习路径改为按考纲模块顺序排列", "强调色从陶土橙换成青绿，和食品化学复习站区分开；图标同步换色"]},
@@ -770,10 +771,10 @@ Object.assign(IC, {
   syl: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 13l1.5 1.5L12 12M14 8.5h3M14 13.5h3M8 17.5h9"/>',
   nums: '<path d="M9 4L7 20M17 4l-2 16M4.5 9h15M3.5 15h15"/>'
 });
-const PAGES_BASE = [['today', '今日', '今'], ['diag', '摸底诊断', '诊'], ['map', '知识结构', '图'], ['syl', '考纲地图', '纲'], ['learn', '知识点', '知'], ['path', '复习路径', '路'], ['practice', '专项练习', '练'], ['daily', '每日自测', '测'], ['nums', '数字速记', '数'], ['wrong', '错题本', '错'], ['mock', '模拟卷', '卷'], ['search', '检索', '搜'], ['stats', '进度', '度']];
+const PAGES_BASE = [['today', '今日', '今'], ['map', '知识结构', '图'], ['learn', '知识点', '知'], ['path', '复习路径', '路'], ['practice', '专项练习', '练'], ['daily', '每日自测', '测'], ['wrong', '错题本', '错'], ['mock', '模拟卷', '卷'], ['search', '检索', '搜'], ['stats', '进度', '度']];
 /* 试验性功能打开后，对应的页面插到「试验性功能」前面 */
 let PAGES = PAGES_BASE.slice();
-function syncPages() { const ex = []; if (featOn('labFlash')) ex.push(['flash', '名解闪卡', '闪']); if (S.settings.labCompare) ex.push(['compare', '易混对比', '比']); if (S.settings.labFrame) ex.push(['frame', '答题框架', '框']); const base = PAGES_BASE.filter(x => !(featOn('labSearch') && x[0] === 'search')), at = base.findIndex(x => x[0] === 'daily') + 1; PAGES = base.slice(0, at).concat(ex, base.slice(at)); }
+function syncPages() { const ex = []; if (featOn('labFlash')) ex.push(['flash', '名解闪卡', '闪']); if (S.settings.labNums) ex.push(['nums', '数字速记', '数']); if (S.settings.labCompare) ex.push(['compare', '易混对比', '比']); if (S.settings.labFrame) ex.push(['frame', '答题框架', '框']); const base = PAGES_BASE.filter(x => !(featOn('labSearch') && x[0] === 'search')), at = base.findIndex(x => x[0] === 'daily') + 1; PAGES = base.slice(0, at).concat(ex, base.slice(at)); if (S.settings.labDiag) PAGES.splice(1, 0, ['diag', '摸底诊断', '诊']); if (S.settings.labSyl) PAGES.splice(PAGES.findIndex(x => x[0] === 'map') + 1, 0, ['syl', '考纲地图', '纲']); }
 const NAV = { learnMod: 1, learnOpen: null, pathC: null, pathStep: 1, pf: { t: '全部', m: 0, lv: 'all', y1: 0, y2: 9999, src: 'all', order: 'new', c: '', ids: null, i: 0, showList: true }, mock: null, mapMod: null, q: '' };
 function navHTML() {
   syncPages();
@@ -956,7 +957,7 @@ function pToday(m) {
   </div>
   ${featOn('labNight') ? nightHTML() : ''}
   ${featOn('labSprint') ? sprintHTML() : ''}
-  ${diagTodayHTML()}
+  ${S.settings.labDiag ? diagTodayHTML() : ''}
   <h2>今日计划</h2>
   <div class="card"><div class="row" style="margin-bottom:10px"><span class="note">今天打算学多久？</span><div class="seg" id="dur">${[60, 90, 120].map(x => `<button aria-pressed="${dur === x}" data-d="${x}">${x} 分钟</button>`).join('')}</div><span class="sp"></span><span class="timer" id="tm">${S.settings.autoTime === false ? '学习时间记录已暂停' : '正在记录 · 今天 ' + Math.floor(L.min + pend) + ' 分钟'}</span><button class="btn sm" id="tbtn">${S.settings.autoTime === false ? '恢复记录' : '暂停记录'}</button></div>
   <div class="plan">
@@ -1775,6 +1776,9 @@ document.addEventListener('keydown', e => {
 
 const STABLE = new Set(['labRecite', 'labSprint', 'labNight', 'labSearch', 'labTimer', 'labFlash']);
 const LABS = [
+  { k: 'labDiag', t: '摸底诊断', d: '每个模块抽 2 题（一道客观题、一道名解为主），约 40 题、20 分钟，按模块给出得分，找出最弱的模块。打开后，冲刺计划和复习路径会把弱的模块往前排。', how: ['客观题自动判分，名解看答案后自评「会 / 大概会 / 不会」', '中途离开没关系，回来接着上次的题；复习一段时间后可以重测', '答错和点「不会」的题会进错题本', '首页会显示「优先补的模块」'], where: '侧边栏「摸底诊断」；首页' },
+  { k: 'labSyl', t: '考纲地图', d: '把现行考纲拆成 43 条要求，每条挂上对应的考点和题目，按「已掌握 / 进行中 / 薄弱 / 未开始」上色，一眼看出哪些考纲要求还没覆盖。', how: ['掌握六成以上算「已掌握」，三成到六成算「进行中」，练过但不到三成算「薄弱」', '点开一条，可以直接去复习路径、练题或看知识点', '可以只看营养学或安全学，或只看没掌握的'], where: '侧边栏「考纲地图」' },
+  { k: 'labNums', t: '数字速记', d: '把选择题爱考的数字单独做成 63 张卡片：能量系数、GI 和 BMI 分级、膳食宝塔、DRIs、限量标准、杀菌条件等，每张注明依据（中国现行标准）。', how: ['「卡片」每组 15 张，没记住的排在前面', '「速查表」一次列出全部，适合考前快速过一遍', '数字卡的记录和题库分开，不影响题目的掌握统计'], where: '侧边栏「数字速记」' },
   { k: 'labRecite', t: '大题背诵模式', d: '简答、论述、情境、名解的题卡上多一个「背诵」按钮，把参考答案拆成一条条要点来背。', how: ['<b>要点提示</b>：只显示每条要点的标题，先回忆，再点开核对', '<b>挖空填词</b>：把答案里的关键词整个挖掉换成横线，点一下横线显示', '<b>全文</b>：显示完整答案'], where: '题卡上「对答案」旁边' },
   { k: 'labPoints', t: '按要点自评', d: '对完答案后，勾上自己答出来的要点，按比例自动给出「不会 / 模糊 / 掌握」，漏掉的要点下次做这题时会提醒。', how: ['答出 80% 以上算「掌握」，40% 以上算「模糊」，再少算「不会」', '模拟卷交卷后，大题可以「按要点给分」，分数按比例自动填好', '漏掉的要点显示在题目下方：「上次漏了：……」'], where: '对完答案后，答案下方' },
   { k: 'labScore', t: '关键词自动评分', d: '在输入框里写下答案后点「对答案」，自动对照参考答案里的关键词，告诉你写到了哪些、漏了哪些，并给出建议的掌握程度。', how: ['覆盖 70% 以上建议「掌握」，35% 以上建议「模糊」', '按要点列出没写到的关键词，写到大部分的要点打 ✓', '同时开着「按要点自评」时，会帮你把写到的要点先勾上'], where: '名解和大题的题卡，对完答案后' },
@@ -2403,7 +2407,7 @@ function diagPick() {
 function diagScores(d) { return Object.entries((d && d.mods) || {}).map(([m, [s, t]]) => ({ m: +m, s, t, p: t ? s / t : 0 })).sort((a, b) => a.p - b.p || a.m - b.m); }
 function diagWeak(n) { return diagScores(S.diag).filter(x => x.p < 0.8).slice(0, n); }
 function applyDiagPrio() {
-  const sc = (S.diag && S.diag.mods) || {};
+  const sc = (S.settings.labDiag && S.diag && S.diag.mods) || {};
   Object.entries(CS).forEach(([id, s]) => { const r = sc[CL[id].m]; s.prio = s.bp + (r && r[1] ? (1 - r[0] / r[1]) * 6 : 0); });
 }
 const pctCls = p => p < 0.5 ? 'bad' : p < 0.8 ? 'mid' : 'ok';

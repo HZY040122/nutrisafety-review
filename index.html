@@ -733,27 +733,27 @@ body:has(.sheet-wrap) .bnav { visibility: hidden; }
    参照 iPadOS 27 的 Liquid Glass：半透明玻璃材质（可调节清透 ↔ 磨砂）、高光描边、
    通栏（不悬浮）的侧边栏、iOS 分段控件与开关、窄屏时浮动的玻璃标签栏。 */
 :root[data-skin="glass"] {
-  --wall: radial-gradient(60% 50% at 12% 8%, #ffd2b8 0%, transparent 70%), radial-gradient(50% 45% at 92% 18%, #f9c5d6 0%, transparent 70%), radial-gradient(60% 55% at 78% 92%, #c7d7f7 0%, transparent 70%), radial-gradient(55% 50% at 8% 88%, #fbe3b5 0%, transparent 70%), #f3eee9;
+  --wall: radial-gradient(60% 50% at 12% 8%, #bfe6dc 0%, transparent 70%), radial-gradient(50% 45% at 92% 18%, #c3e2ee 0%, transparent 70%), radial-gradient(60% 55% at 78% 92%, #d3e3f6 0%, transparent 70%), radial-gradient(55% 50% at 8% 88%, #d9ecd2 0%, transparent 70%), #edf3f1;
   --pane: 255,255,255; --hl: rgba(255,255,255,.75); --edge: rgba(255,255,255,.6);
-  --bg: #f3eee9; --surface: rgba(255,255,255,.72); --surface2: rgba(120,120,128,.08); --ink: #1d1d1f; --muted: rgba(60,60,67,.66); --line: rgba(60,60,67,.16);
+  --bg: #edf3f1; --surface: rgba(255,255,255,.72); --surface2: rgba(120,120,128,.08); --ink: #1d1d1f; --muted: rgba(60,60,67,.66); --line: rgba(60,60,67,.16);
   --accent: #1f7f7b; --accent-2: #16625f; --accent-soft: rgba(31,127,123,.13); --hot: #1f7f7b; --hot-soft: rgba(31,127,123,.13);
   --ok: #248a3d; --ok-soft: rgba(52,199,89,.16); --bad: #d70015; --bad-soft: rgba(255,59,48,.13); --mid: #b25000; --mid-soft: rgba(255,149,0,.16);
   --f-body: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB", system-ui, sans-serif; --f-disp: -apple-system, BlinkMacSystemFont, "SF Pro Display", "PingFang SC", system-ui, sans-serif;
   --shadow: 0 1px 0 var(--hl) inset, 0 0 0 .5px var(--edge) inset, 0 10px 30px rgba(40,25,10,.08); --glass-a: .5; --glass-blur: 25px; color-scheme: light;
 }
 :root[data-skin="glass"][data-theme="dark"] {
-  --wall: radial-gradient(60% 50% at 12% 8%, #5b2a1a 0%, transparent 70%), radial-gradient(50% 45% at 92% 18%, #3d2350 0%, transparent 70%), radial-gradient(60% 55% at 78% 92%, #1c2f57 0%, transparent 70%), radial-gradient(55% 50% at 8% 88%, #4a3615 0%, transparent 70%), #121214;
+  --wall: radial-gradient(60% 50% at 12% 8%, #11463f 0%, transparent 70%), radial-gradient(50% 45% at 92% 18%, #14384c 0%, transparent 70%), radial-gradient(60% 55% at 78% 92%, #1c2f57 0%, transparent 70%), radial-gradient(55% 50% at 8% 88%, #1d3f2e 0%, transparent 70%), #121214;
   --pane: 38,38,42; --hl: rgba(255,255,255,.14); --edge: rgba(255,255,255,.12);
   --bg: #121214; --surface: rgba(44,44,48,.72); --surface2: rgba(120,120,128,.2); --ink: #f5f5f7; --muted: rgba(235,235,245,.62); --line: rgba(235,235,245,.14);
-  --accent: #5fd0c6; --accent-2: #8ae0d8; --accent-soft: rgba(95,208,198,.18); --hot: #5fd0c6; --hot-soft: rgba(95,208,198,.18);
+  --accent: #2fa89e; --accent-2: #6fd3c9; --accent-soft: rgba(47,168,158,.18); --hot: #2fa89e; --hot-soft: rgba(47,168,158,.18);
   --ok: #30d158; --ok-soft: rgba(48,209,88,.18); --bad: #ff453a; --bad-soft: rgba(255,69,58,.18); --mid: #ff9f0a; --mid-soft: rgba(255,159,10,.18);
   --shadow: 0 1px 0 var(--hl) inset, 0 0 0 .5px var(--edge) inset, 0 10px 30px rgba(0,0,0,.35); color-scheme: dark;
 }
 @media (prefers-color-scheme: dark) { :root[data-skin="glass"]:not([data-theme="light"]) {
-  --wall: radial-gradient(60% 50% at 12% 8%, #5b2a1a 0%, transparent 70%), radial-gradient(50% 45% at 92% 18%, #3d2350 0%, transparent 70%), radial-gradient(60% 55% at 78% 92%, #1c2f57 0%, transparent 70%), radial-gradient(55% 50% at 8% 88%, #4a3615 0%, transparent 70%), #121214;
+  --wall: radial-gradient(60% 50% at 12% 8%, #11463f 0%, transparent 70%), radial-gradient(50% 45% at 92% 18%, #14384c 0%, transparent 70%), radial-gradient(60% 55% at 78% 92%, #1c2f57 0%, transparent 70%), radial-gradient(55% 50% at 8% 88%, #1d3f2e 0%, transparent 70%), #121214;
   --pane: 38,38,42; --hl: rgba(255,255,255,.14); --edge: rgba(255,255,255,.12);
   --bg: #121214; --surface: rgba(44,44,48,.72); --surface2: rgba(120,120,128,.2); --ink: #f5f5f7; --muted: rgba(235,235,245,.62); --line: rgba(235,235,245,.14);
-  --accent: #5fd0c6; --accent-2: #8ae0d8; --accent-soft: rgba(95,208,198,.18); --hot: #5fd0c6; --hot-soft: rgba(95,208,198,.18);
+  --accent: #2fa89e; --accent-2: #6fd3c9; --accent-soft: rgba(47,168,158,.18); --hot: #2fa89e; --hot-soft: rgba(47,168,158,.18);
   --ok: #30d158; --ok-soft: rgba(48,209,88,.18); --bad: #ff453a; --bad-soft: rgba(255,69,58,.18); --mid: #ff9f0a; --mid-soft: rgba(255,159,10,.18);
   --shadow: 0 1px 0 var(--hl) inset, 0 0 0 .5px var(--edge) inset, 0 10px 30px rgba(0,0,0,.35); color-scheme: dark; } }
 [data-skin="glass"] body { background: var(--wall); background-attachment: fixed; -webkit-font-smoothing: antialiased; }
@@ -844,7 +844,7 @@ body:has(.sheet-wrap) .bnav { visibility: hidden; }
 .pv-md b:nth-of-type(1) { top: 8px; height: 26px; background: #9EF2EA; border-radius: 12px; }
 .pv-md b:nth-of-type(2) { top: 39px; height: 14px; }
 .pv-md em { position: absolute; right: 10px; bottom: 6px; width: 34px; height: 13px; border-radius: 7px; background: #006A65; }
-.pv-gl { background: radial-gradient(60% 60% at 10% 10%, #ffd2b8, transparent 70%), radial-gradient(60% 60% at 95% 90%, #c7d7f7, transparent 70%), #f3eee9; }
+.pv-gl { background: radial-gradient(60% 60% at 10% 10%, #bfe6dc, transparent 70%), radial-gradient(60% 60% at 95% 90%, #d3e3f6, transparent 70%), #edf3f1; }
 .pv-gl i { position: absolute; left: 0; top: 0; bottom: 0; width: 36px; background: rgba(255,255,255,.55); border-right: .5px solid rgba(0,0,0,.08); }
 .pv-gl i::after { content: ""; position: absolute; left: 4px; right: 4px; top: 12px; height: 10px; border-radius: 4px; background: #1f7f7b; }
 .pv-gl b { position: absolute; left: 42px; right: 8px; border-radius: 9px; background: rgba(255,255,255,.6); box-shadow: 0 0 0 .5px rgba(255,255,255,.8) inset, 0 3px 8px rgba(0,0,0,.06); }

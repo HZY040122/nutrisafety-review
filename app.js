@@ -81,7 +81,7 @@ const YEARS = [...new Set(BANK.filter(q => q.y).map(q => q.y))].sort((a, b) => b
 const CS = {};
 META.clusters.forEach(c => CS[c.id] = { qs: [], years: new Set(), bigYears: new Set(), last: 0 });
 BANK.forEach(q => { (q.cs || [q.c]).forEach(c => { const s = CS[c]; if (!s) return; s.qs.push(q); if (q.y) { s.years.add(q.y); if (BIG.includes(q.t) || q.t === '名解') s.bigYears.add(q.y); s.last = Math.max(s.last, q.y); } }); });
-Object.entries(CS).forEach(([id, s]) => { s.n = s.years.size; s.prio = (CL[id].p || 0) + Math.min(s.qs.length, 30) / 30; });
+Object.entries(CS).forEach(([id, s]) => { s.n = s.years.size; s.bp = (CL[id].p || 0) + Math.min(s.qs.length, 30) / 30; s.prio = s.bp; });
 const hotSet = new Set();
 
 /* ---------- 进度存储 ---------- */
@@ -172,6 +172,8 @@ function merge(R) {
   const o = Object.assign(blank(), L0); o.resetAt = Math.max(S.resetAt || 0, R.resetAt || 0) || undefined;
   o.q = Object.assign({}, L0.q); for (const [k, v] of Object.entries(R.q || {})) if (!o.q[k] || (v.t || 0) > (o.q[k].t || 0)) o.q[k] = v;
   o.k = Object.assign({}, L0.k); for (const [k, v] of Object.entries(R.k || {})) if (!o.k[k] || (v.t || 0) > (o.k[k].t || 0)) o.k[k] = v;
+  o.num = Object.assign({}, L0.num); for (const [k, v] of Object.entries(R.num || {})) if (!o.num[k] || (v.t || 0) > (o.num[k].t || 0)) o.num[k] = v;
+  o.diag = L0.diag; if (R.diag && (!L0.diag || (R.diag.t || 0) > (L0.diag.t || 0))) o.diag = R.diag;
   /* 每日自测：同一天两边题目相同就合并作答；题目不同（各自生成或点了「换一套」）就取最后有操作的那一套，两台设备结果一致 */
   const dScore = D => D.u || (Object.keys(D.res || {}).length || Object.keys(D.inp || {}).length ? 1 : 0);
   o.daily = Object.assign({}, R.daily || {}, L0.daily);
@@ -633,6 +635,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.3", "d": "2026-11-28", "t": "新增摸底诊断、考纲地图、数字速记", "items": ["摸底诊断：每个模块抽 2 题，约 40 题、20 分钟，按模块给出得分；冲刺计划和复习路径会把弱的模块往前排", "考纲地图：把现行考纲拆成 43 条要求，每条挂上考点和题目，按「已掌握 / 进行中 / 薄弱 / 未开始」上色，点开可以直接去复习路径、练题或看知识点", "数字速记：63 张数字卡（能量系数、GI 和 BMI 分级、膳食宝塔、DRIs、限量标准、杀菌条件等），每张注明依据；有卡片和速查表两种看法", "三个新功能的记录都会跟着账号同步"]},
   {"v": "1.2", "d": "2026-11-28", "t": "加回 57 道题，换玻璃主题背景", "items": ["老师确认 1.1 版删掉的 57 道题仍有可能考，已全部加回题库（共 607 题：原 611 题里有 4 道是被拆碎的膳食结构碎片，已并回原题）；合并碎片题、重新归类考点、新食品原料注释这些修正继续保留", "液态玻璃主题的背景换成青绿色调，和强调色一致", "新增 Claude 内可访问版：在 Claude 里直接打开，进度用 Claude 账号保存"]},
   {"v": "1.1", "d": "2026-11-28", "t": "按考纲精简题库，换新配色", "items": ["对照现行考纲逐题排查，删掉 57 道考纲不要求或已过时的题：毒理学和化学致癌的细节名词、寄生虫生态学名词、福建地方产业题、RDA 旧概念和 1997 年版膳食指南、营养状况的检验和临床指标、食谱编制、已废止的 QS 制度和《食品卫生法》等", "「食物上瘾」虽然考纲没写，但 2026 年考过，继续保留", "复习指导里被拆碎的「四种膳食结构」合并回原题；60 多道归错考点的题重新归类；新资源食品的题标注了现行名称「新食品原料」", "只有一年真题，去掉所有「高频考点」标记、排序和筛选；复习路径改为按考纲模块顺序排列", "强调色从陶土橙换成青绿，和食品化学复习站区分开；图标同步换色"]},
   {"v": "1.0", "d": "2026-11-28", "t": "食品营养与安全学复习站 1.0", "items": ["按现行考纲整理 21 个模块：营养学 11 个（绪论、能量、蛋白质、脂类、碳水化合物、维生素、矿物质与水、食物营养价值、特殊人群、慢性病、公共营养），安全学 10 个（绪论与评价、生物性、环境、化学性、天然毒素、包装、加工与非热力杀菌、主要食品、热点、食品安全法）", "题库：2026 真题（回忆版）25 题，名解清单 200 多条（合并五份资料、去重改错），安全题库选择判断简答，营养选择题库（答案由 Claude 补充，存疑的已标出），卫生学笔记问答和营养复习指导问答", "模拟卷按 2026 卷型组卷：选择 30 × 1、名解 10 × 3、简答 10 × 6、论述 3 × 10，共 150 分", "和食品化学复习站共用同一个账号登录，两门课的进度分开保存，互不覆盖", "新增 8 张过程图解：HACCP 七原理、风险分析、毒理学评价四阶段、蛋白质评价指标、肉毒梭菌中毒、丙烯酰胺、生物富集、老年人缺钙机制"]}
@@ -762,7 +765,12 @@ function openDiagram(id) {
 function openQ(id, opt) { const q = BY[id]; if (q) openModal(qcard(q), `${ylab(q)} · ${TLABEL[q.t]}`, opt); }
 
 /* ---------- 导航 ---------- */
-const PAGES_BASE = [['today', '今日', '今'], ['map', '知识结构', '图'], ['learn', '知识点', '知'], ['path', '复习路径', '路'], ['practice', '专项练习', '练'], ['daily', '每日自测', '测'], ['wrong', '错题本', '错'], ['mock', '模拟卷', '卷'], ['search', '检索', '搜'], ['stats', '进度', '度']];
+Object.assign(IC, {
+  diag: '<path d="M4 19.5h16"/><path d="M7 16v-4M11 16V8M15 16v-6M19 16V5"/><circle cx="7" cy="9" r="1.2"/>',
+  syl: '<rect x="4" y="3.5" width="16" height="17" rx="2"/><path d="M8 8l1.5 1.5L12 7M8 13l1.5 1.5L12 12M14 8.5h3M14 13.5h3M8 17.5h9"/>',
+  nums: '<path d="M9 4L7 20M17 4l-2 16M4.5 9h15M3.5 15h15"/>'
+});
+const PAGES_BASE = [['today', '今日', '今'], ['diag', '摸底诊断', '诊'], ['map', '知识结构', '图'], ['syl', '考纲地图', '纲'], ['learn', '知识点', '知'], ['path', '复习路径', '路'], ['practice', '专项练习', '练'], ['daily', '每日自测', '测'], ['nums', '数字速记', '数'], ['wrong', '错题本', '错'], ['mock', '模拟卷', '卷'], ['search', '检索', '搜'], ['stats', '进度', '度']];
 /* 试验性功能打开后，对应的页面插到「试验性功能」前面 */
 let PAGES = PAGES_BASE.slice();
 function syncPages() { const ex = []; if (featOn('labFlash')) ex.push(['flash', '名解闪卡', '闪']); if (S.settings.labCompare) ex.push(['compare', '易混对比', '比']); if (S.settings.labFrame) ex.push(['frame', '答题框架', '框']); const base = PAGES_BASE.filter(x => !(featOn('labSearch') && x[0] === 'search')), at = base.findIndex(x => x[0] === 'daily') + 1; PAGES = base.slice(0, at).concat(ex, base.slice(at)); }
@@ -858,9 +866,10 @@ function render() {
     if (render.last) { navHTML(); return; }
   }
   navHTML();
+  applyDiagPrio();
   const p = location.hash.slice(1) || 'today';
   applyLook();
-  const f = { today: pToday, map: pMap, learn: pLearn, path: pPath, practice: pPractice, daily: pDaily, wrong: pWrong, mock: pMock, search: pSearch, stats: pStats, settings: pSettings, flash: pFlash, compare: pCompare, frame: pFrame, changelog: pChangelog }[p] || pToday;
+  const f = { today: pToday, diag: pDiag, syl: pSyl, nums: pNums, map: pMap, learn: pLearn, path: pPath, practice: pPractice, daily: pDaily, wrong: pWrong, mock: pMock, search: pSearch, stats: pStats, settings: pSettings, flash: pFlash, compare: pCompare, frame: pFrame, changelog: pChangelog }[p] || pToday;
   const m = document.createElement('div'); const pi = PAGES.findIndex(x => x[0] === p);
   m.dataset.pg = pi >= 0 ? pi + 1 : 1;
   const main = $('#main'), old = main.firstElementChild, changed = render.last && p !== render.last;
@@ -947,6 +956,7 @@ function pToday(m) {
   </div>
   ${featOn('labNight') ? nightHTML() : ''}
   ${featOn('labSprint') ? sprintHTML() : ''}
+  ${diagTodayHTML()}
   <h2>今日计划</h2>
   <div class="card"><div class="row" style="margin-bottom:10px"><span class="note">今天打算学多久？</span><div class="seg" id="dur">${[60, 90, 120].map(x => `<button aria-pressed="${dur === x}" data-d="${x}">${x} 分钟</button>`).join('')}</div><span class="sp"></span><span class="timer" id="tm">${S.settings.autoTime === false ? '学习时间记录已暂停' : '正在记录 · 今天 ' + Math.floor(L.min + pend) + ' 分钟'}</span><button class="btn sm" id="tbtn">${S.settings.autoTime === false ? '恢复记录' : '暂停记录'}</button></div>
   <div class="plan">
@@ -2373,6 +2383,166 @@ function bindAccount(m) {
 /* ---------- 设置 ---------- */
 function greet() { const h = new Date().getHours(); return h < 5 ? '夜深了' : h < 11 ? '早上好' : h < 13 ? '中午好' : h < 18 ? '下午好' : '晚上好'; }
 /* ---------- 设置的二级页面：全部更新日志 ---------- */
+/* ---------- 摸底诊断：每个模块抽 2 题，找出最弱的模块，排进冲刺计划和复习路径 ---------- */
+function diagRnd(a) { return a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(x => x[1]); }
+function diagPick() {
+  const out = [];
+  for (const mo of MODS) {
+    const pool = BANK.filter(q => !q.scen && qmod(q) === mo.id);
+    const obj = diagRnd(pool.filter(q => (q.t === '选择' && q.opts && q.opts.length && keyLetter(q)) || (q.t === '判断' && keyTF(q))));
+    const term = diagRnd(pool.filter(q => q.t === '名解'));
+    const big = diagRnd(pool.filter(q => q.t === '简答'));
+    const pick = [];
+    if (obj[0]) pick.push(obj[0]);
+    if (term[0]) pick.push(term[0]); else if (obj[1]) pick.push(obj[1]); else if (big[0]) pick.push(big[0]);
+    if (pick.length < 2 && big[0] && !pick.includes(big[0])) pick.push(big[0]);
+    pick.forEach(q => out.push({ id: q.id, m: mo.id }));
+  }
+  return out;
+}
+function diagScores(d) { return Object.entries((d && d.mods) || {}).map(([m, [s, t]]) => ({ m: +m, s, t, p: t ? s / t : 0 })).sort((a, b) => a.p - b.p || a.m - b.m); }
+function diagWeak(n) { return diagScores(S.diag).filter(x => x.p < 0.8).slice(0, n); }
+function applyDiagPrio() {
+  const sc = (S.diag && S.diag.mods) || {};
+  Object.entries(CS).forEach(([id, s]) => { const r = sc[CL[id].m]; s.prio = s.bp + (r && r[1] ? (1 - r[0] / r[1]) * 6 : 0); });
+}
+const pctCls = p => p < 0.5 ? 'bad' : p < 0.8 ? 'mid' : 'ok';
+function diagResultHTML(d) {
+  const rows = diagScores(d);
+  return `<div class="card"><div class="row" style="margin-bottom:6px"><b>各模块得分</b><span class="sp"></span><span class="note">${dkey(d.t)} 诊断 · 从弱到强</span></div>
+    <div class="dg-res">${rows.map(r => `<div class="dg-r"><span class="dg-n">${r.m} ${esc(MODN[r.m])}</span><div class="bar"><i style="width:${Math.max(r.p * 100, 2)}%;background:var(--${pctCls(r.p)})"></i></div><b class="dg-p ${pctCls(r.p)}">${Math.round(r.p * 100)}%</b><button class="btn sm ghost" data-dgm="${r.m}">练这个模块</button></div>`).join('')}</div>
+    <p class="note" style="margin:10px 0 0">低于 50% 标红、50%～80% 标黄。冲刺计划和复习路径已经按这个结果调整：越弱的模块，考点越往前排。每个模块只抽了 2 题，结果是大致方向，不是定论。</p></div>`;
+}
+function pDiag(m) {
+  const R = S.diagRun;
+  const head = `<div class="kick">DIAGNOSTIC · 摸底诊断</div><h1>摸底诊断</h1><p class="lead">每个模块抽 2 题（一道客观题、一道名解为主），21 个模块约 40 题、20 分钟。客观题自动判分，名解看答案后自己评。做完就知道哪几个模块最弱，冲刺计划和复习路径会先排它们。答错和点「不会」的题会进错题本，之后按间隔安排复习。</p>`;
+  if (!R) {
+    m.innerHTML = head + (S.diag ? diagResultHTML(S.diag) + `<div class="row" style="margin-top:12px"><button class="btn pri" id="dgs">重新诊断</button><span class="note">复习一段时间后再测一次，看看哪里进步了</span></div>`
+      : `<div class="card"><p style="margin-top:0">还没做过诊断。建议一次做完；中途离开也没关系，回来会接着上次的题。</p><button class="btn pri" id="dgs">开始诊断</button></div>`);
+    const st = $('#dgs'); if (st) st.onclick = () => { S.diagRun = { items: diagPick(), i: 0, res: {} }; save(); render(); toTop(); };
+    m.addEventListener('click', e => { const b = e.target.closest('[data-dgm]'); if (b) { NAV.pf = Object.assign({}, NAV.pf, { t: '全部', m: +b.dataset.dgm, lv: 'all', src: 'all', c: '', ids: null, i: 0 }); go('practice'); } });
+    return;
+  }
+  const it = R.items[R.i];
+  if (!it) {
+    const mods = {}; R.items.forEach(x => { const a = mods[x.m] || (mods[x.m] = [0, 0]); a[0] += R.res[x.id] || 0; a[1] += 1; });
+    S.diag = { t: Date.now(), mods }; S.diagRun = null; save(); applyDiagPrio(); S.planPath = null; save(); render(); toTop(); return;
+  }
+  const q = BY[it.id];
+  if (!q) { R.i++; save(); render(); return; }
+  const isObj = q.t === '选择' || q.t === '判断';
+  const opts = q.t === '选择' ? q.opts : [['√', '正确'], ['×', '错误']];
+  const right = q.t === '选择' ? keyLetter(q) : keyTF(q);
+  m.innerHTML = head + `<div class="fl-prog"><span>第 ${R.i + 1} / ${R.items.length} 题</span><span class="sp"></span><span class="note">${it.m} ${esc(MODN[it.m])} · ${TLABEL[q.t]}</span></div><div class="fl-bar"><i style="width:${R.i / R.items.length * 100}%"></i></div>
+    <div class="card" id="dgq"><p class="dg-q">${esc(q.q)}</p>
+    ${isObj ? `<div class="opts">${opts.map(([a, t]) => `<button class="opt" data-o="${esc(a)}">${q.t === '选择' ? esc(a) + '. ' : ''}${esc(t)}</button>`).join('')}</div>` : `<button class="btn" id="dgshow">看答案</button>`}
+    <div id="dgans" hidden><div class="ans" style="margin-top:12px">${isObj && !strip(q.a).trim().startsWith(right) ? `<p style="margin-top:0"><b>答案：${esc(q.key || '')}</b></p>` : ''}${q.a || ''}</div></div>
+    <div class="row" id="dgnext" style="margin-top:12px" hidden></div></div>
+    <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="dgskip">不会，跳过</button><span class="sp"></span><button class="btn sm ghost" id="dgquit">先离开，下次接着做</button></div>`;
+  const next = (sc, l) => { R.res[q.id] = sc; rate(q.id, l); R.i++; save(); render(); };
+  $('#dgskip').onclick = () => next(0, 1);
+  $('#dgquit').onclick = () => go('today');
+  if (isObj) {
+    $('.opts', m).onclick = e => {
+      const b = e.target.closest('[data-o]'); if (!b || $('#dgq').dataset.done) return; $('#dgq').dataset.done = 1;
+      const ok = b.dataset.o === right;
+      $$('.opt', m).forEach(x => { if (x.dataset.o === right) x.classList.add('right'); });
+      if (!ok) b.classList.add('wrong');
+      $('#dgans').hidden = false; const n = $('#dgnext'); n.hidden = false;
+      n.innerHTML = `<b class="${ok ? 'ok' : 'bad'}">${ok ? '答对了' : '答错了'}</b><span class="sp"></span><button class="btn pri" id="dgn">下一题</button>`;
+      $('#dgn').onclick = () => next(ok ? 1 : 0, ok ? 3 : 1);
+    };
+  } else {
+    $('#dgshow').onclick = () => {
+      $('#dgshow').remove(); $('#dgans').hidden = false; const n = $('#dgnext'); n.hidden = false;
+      n.innerHTML = `<span class="note">和答案对照，你能写出来吗？</span><span class="sp"></span><button class="btn r1" data-sc="0">不会</button><button class="btn r2" data-sc="0.5">大概会</button><button class="btn r3" data-sc="1">会</button>`;
+      n.onclick = e => { const b = e.target.closest('[data-sc]'); if (!b) return; const sc = +b.dataset.sc; next(sc, sc === 1 ? 3 : sc ? 2 : 1); };
+    };
+  }
+}
+function diagTodayHTML() {
+  if (S.diagRun) return `<div class="card dg-today"><div><b>摸底诊断做到第 ${S.diagRun.i + 1} / ${S.diagRun.items.length} 题</b><div class="note">做完才会调整冲刺计划</div></div><button class="btn pri" data-go="diag">接着做</button></div>`;
+  if (!S.diag) return `<div class="card dg-today"><div><b>先做一次摸底诊断</b><div class="note">每个模块 2 题，约 20 分钟，找出最弱的模块，冲刺计划会先排它们</div></div><button class="btn pri" data-go="diag">开始诊断</button></div>`;
+  const w = diagWeak(4);
+  return `<div class="card dg-today"><div><b>${w.length ? '优先补的模块' : '摸底诊断：各模块都在 80% 以上'}</b><div class="note">${w.length ? w.map(x => `${esc(MODN[x.m])} ${Math.round(x.p * 100)}%`).join(' · ') : '可以把时间放在模拟卷和错题上'}（${dkey(S.diag.t)} 诊断）</div></div><button class="btn" data-go="diag">查看结果</button></div>`;
+}
+
+/* ---------- 考纲地图：把考纲拆成一条条要求，每条挂上考点和题目，按掌握程度上色 ---------- */
+function sylStat(r) {
+  const seen = new Set(), list = [];
+  r.cs.forEach(c => (CS[c] ? CS[c].qs : []).forEach(q => { if (!seen.has(q.id)) { seen.add(q.id); list.push(q); } }));
+  const tot = list.length, att = list.filter(q => qs(q.id).l).length, m3 = list.filter(q => qs(q.id).l === 3).length;
+  const st = !tot ? ['none', '暂无题目'] : !att ? ['zero', '未开始'] : m3 / tot >= 0.6 ? ['ok', '已掌握'] : m3 / tot >= 0.3 ? ['mid', '进行中'] : ['bad', '薄弱'];
+  return { tot, att, m3, st, y26: list.some(q => q.y) };
+}
+function pSyl(m) {
+  NAV.syl = NAV.syl || { part: 'all', weak: false, open: null };
+  const F = NAV.syl, rows = META.syl.map(r => Object.assign({}, r, sylStat(r)));
+  const cnt = k => rows.filter(r => r.st[0] === k).length;
+  const show = rows.filter(r => (F.part === 'all' || r.part === F.part) && (!F.weak || !['ok', 'none'].includes(r.st[0])));
+  const seg = (k, n) => `<div style="flex:${Math.max(cnt(k), 0.001)};background:var(--${{ ok: 'ok', mid: 'mid', bad: 'bad', zero: 'line', none: 'line' }[k]})" title="${n} ${cnt(k)} 条"></div>`;
+  let sec = '', body = '';
+  show.forEach(r => {
+    if (r.part + r.sec !== sec) { sec = r.part + r.sec; body += `<h3 class="sy-sec">${r.part === '营养' ? '食品营养学' : '食品安全学'} · ${esc(r.sec)}</h3>`; }
+    const open = F.open === r.id;
+    body += `<div class="li sy-row" data-sy="${r.id}" style="cursor:pointer"><div class="stripe ${{ ok: 'l3', mid: 'l2', bad: 'l1' }[r.st[0]] || ''}"></div><div class="main"><div class="t">${esc(r.t)}</div><div class="s"><span class="chip ${r.st[0] === 'ok' ? 'ok' : ''}">${r.st[1]}</span>${r.y26 ? '<span class="chip">2026 考过</span>' : ''}<span>${r.tot} 题 · 练过 ${r.att} · 掌握 ${r.m3}</span></div><div class="bar" style="margin-top:6px"><i style="width:${r.tot ? r.m3 / r.tot * 100 : 0}%;background:var(--ok)"></i><i style="width:${r.tot ? (r.att - r.m3) / r.tot * 100 : 0}%;background:var(--mid)"></i></div></div></div>`;
+    if (open) {
+      body += `<div class="card flat sy-det">${r.cs.map(c => { const s = CS[c], mm = s ? clusterMastery(c) : null, its = MODS.flatMap(x => x.items).filter(it => it.cs.includes(c));
+        return `<div class="sy-c"><div class="row"><b>${esc(CL[c].n)}</b><span class="note">${s ? `${s.qs.length} 题 · 掌握 ${mm.m3}/${mm.tot}` : '暂无题目'}</span><span class="sp"></span>${s ? `<button class="btn sm" data-sp="${c}">复习路径</button><button class="btn sm ghost" data-sq="${c}">练题</button>` : ''}</div>${its.length ? `<div class="sy-its">${its.map(it => `<button class="btn sm ghost" data-go="learn" data-it="${it.id}">知识点：${esc(it.t)}</button>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
+    }
+  });
+  m.innerHTML = `<div class="kick">SYLLABUS · 考纲地图</div><h1>考纲地图</h1><p class="lead">真题只有一年，考纲就是最可靠的复习方向。下面把现行考纲拆成 ${rows.length} 条要求，每条挂上对应的考点和题目：掌握六成以上算「已掌握」，三成到六成算「进行中」，练过但不到三成算「薄弱」。点一条展开，可以直接去复习路径、练题或看知识点。</p>
+    <div class="card"><div class="row" style="margin-bottom:8px"><b>考纲覆盖</b><span class="sp"></span><span class="note">已掌握 ${cnt('ok')} · 进行中 ${cnt('mid')} · 薄弱 ${cnt('bad')} · 未开始 ${cnt('zero')}${cnt('none') ? ' · 暂无题目 ' + cnt('none') : ''}</span></div><div class="bar sy-sum">${seg('ok', '已掌握')}${seg('mid', '进行中')}${seg('bad', '薄弱')}${seg('zero', '未开始')}${seg('none', '暂无题目')}</div></div>
+    <div class="row" style="margin:12px 0"><div class="seg" id="syp">${[['all', '全部'], ['营养', '营养学'], ['安全', '安全学']].map(([v, n]) => `<button data-v="${v}" aria-pressed="${F.part === v}">${n}</button>`).join('')}</div><span class="sp"></span><div class="seg" id="syw"><button data-v="0" aria-pressed="${!F.weak}">全部要求</button><button data-v="1" aria-pressed="${F.weak}">只看没掌握</button></div></div>
+    <div class="list">${body || '<p class="empty">这个范围里的考纲要求都掌握了。</p>'}</div>`;
+  $('#syp').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { F.part = b.dataset.v; render(); } };
+  $('#syw').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { F.weak = b.dataset.v === '1'; render(); } };
+  m.addEventListener('click', e => {
+    const sp = e.target.closest('[data-sp]'); if (sp) { NAV.pathC = sp.dataset.sp; NAV.pathStep = 1; go('path'); return; }
+    const sq = e.target.closest('[data-sq]'); if (sq) { NAV.pf = Object.assign({}, NAV.pf, { t: '全部', m: 0, lv: 'all', src: 'all', c: sq.dataset.sq, ids: null, i: 0 }); go('practice'); return; }
+    const gl = e.target.closest('[data-go="learn"]'); if (gl) { const it = gl.dataset.it; NAV.learnMod = +it.split('-')[0]; NAV.learnOpen = it; go('learn'); return; }
+    const r = e.target.closest('[data-sy]'); if (r) { F.open = F.open === r.dataset.sy ? null : r.dataset.sy; render(); }
+  });
+}
+
+/* ---------- 数字速记：选择题爱考的数字单独成卡，记录和题库分开 ---------- */
+function numLv(id) { return ((S.num || {})[id] || {}).l || 0; }
+function numDeck() {
+  const F = NAV.nm, pool = META.nums.filter(n => F.part === 'all' || (F.part === '营养' ? n.m <= 11 : n.m >= 12));
+  const ord = F.f === 'weak' ? pool.filter(n => numLv(n.id) !== 3) : pool;
+  return diagRnd(ord).sort((a, b) => (numLv(a.id) || 0.5) - (numLv(b.id) || 0.5)).slice(0, 15);
+}
+function pNums(m) {
+  NAV.nm = NAV.nm || { f: 'weak', part: 'all', view: 'card', deck: null, i: 0, res: [] };
+  const F = NAV.nm, N = META.nums, got = N.filter(n => numLv(n.id) === 3).length;
+  const ctl = `<div class="row" style="margin-bottom:12px"><div class="seg" id="nmv"><button data-v="card" aria-pressed="${F.view === 'card'}">卡片</button><button data-v="list" aria-pressed="${F.view === 'list'}">速查表</button></div><div class="seg" id="nmp">${[['all', '全部'], ['营养', '营养学'], ['安全', '安全学']].map(([v, n]) => `<button data-v="${v}" aria-pressed="${F.part === v}">${n}</button>`).join('')}</div><span class="sp"></span><span class="note">已记住 ${got} / ${N.length}</span></div>`;
+  const head = `<div class="kick">NUMBERS · 数字速记</div><h1>数字速记</h1><p class="lead">选择题很爱考数字：能量系数、GI 和 BMI 分级、膳食宝塔各层的量、限量标准、杀菌条件……这里把它们单独做成卡片。先在心里答，再点卡片翻面核对。每张卡都注明了依据，标准以中国现行版本为准。</p>${ctl}`;
+  const bind = () => {
+    $('#nmv').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { F.view = b.dataset.v; render(); } };
+    $('#nmp').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { F.part = b.dataset.v; F.deck = null; render(); } };
+  };
+  if (F.view === 'list') {
+    const rows = N.filter(n => F.part === 'all' || (F.part === '营养' ? n.m <= 11 : n.m >= 12));
+    m.innerHTML = head + `<div class="list">${rows.map(n => { const l = numLv(n.id); return `<div class="li"><div class="stripe l${l}"></div><div class="main"><div class="t">${esc(n.q)}</div><div class="nm-a">${esc(n.a)}</div><div class="s"><span>${esc(MODN[n.m])}</span><span>依据：${esc(n.src)}</span><span class="lv l${l}"><i></i>${LVL[l]}</span></div></div></div>`; }).join('')}</div>`;
+    bind(); return;
+  }
+  if (!F.deck) { F.deck = numDeck(); F.i = 0; F.res = []; }
+  const n = F.deck[F.i];
+  if (!F.deck.length) { m.innerHTML = head + `<div class="card"><p style="margin-top:0">这个范围里的数字都记住了。</p><button class="btn" id="nmall">全部再过一遍</button></div>`; bind(); $('#nmall').onclick = () => { F.f = 'all'; F.deck = null; render(); }; return; }
+  if (!n) {
+    const c = l => F.res.filter(x => x === l).length;
+    m.innerHTML = head + `<div class="card fl-end"><b>这一组过完了</b><p>记住了 <b class="ok">${c(3)}</b> 张 · 模糊 <b class="mid">${c(2)}</b> 张 · 还不会 <b class="bad">${c(1)}</b> 张</p><p class="note">没记住的会排到下一组前面。</p><button class="btn pri" id="nmnext">再来一组</button></div>`;
+    bind(); $('#nmnext').onclick = () => { F.f = 'weak'; F.deck = null; render(); }; return;
+  }
+  m.innerHTML = head + `<div class="fl-prog"><span>第 ${F.i + 1} / ${F.deck.length} 张</span><span class="sp"></span><span class="note">${esc(MODN[n.m])}</span></div><div class="fl-bar"><i style="width:${F.i / F.deck.length * 100}%"></i></div>
+    <div class="fl-stage"><div class="fl-card" id="nmc" tabindex="0" role="button" aria-label="翻面"><div class="fl-front"><div class="fl-term nm-q">${esc(n.q)}</div><div class="note">先在心里答，再点一下翻面</div></div><div class="fl-back" hidden><div class="fl-term sm">${esc(n.q)}</div><div class="fl-def nm-a">${esc(n.a)}</div><div class="note" style="margin-top:10px">依据：${esc(n.src)}</div></div></div></div>
+    <div class="row fl-btns"><button class="btn r1" data-nl="1">还不会</button><button class="btn r2" data-nl="2">模糊</button><button class="btn r3" data-nl="3">记住了</button></div>`;
+  bind();
+  const card = $('#nmc'), flip = () => { const b = $('.fl-back', card), f = $('.fl-front', card), o = b.hidden; b.hidden = !o; f.hidden = o; card.classList.toggle('flipped', o); };
+  card.onclick = flip; card.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+  m.querySelector('.fl-btns').onclick = e => { const b = e.target.closest('[data-nl]'); if (!b) return; const l = +b.dataset.nl; S.num = S.num || {}; S.num[n.id] = { l, t: Date.now() }; F.res.push(l); F.i++; save(); render(); };
+}
+
 function pChangelog(m) {
   m.innerHTML = `<a class="sub-back" href="#settings">‹ 打开设置</a><div class="kick">CHANGELOG · 更新日志</div><h1>更新日志</h1><p class="lead">当前版本 v${esc(APP_VERSION)}，共 ${CHANGELOG.length} 个版本。每次更新后第一次打开会弹出说明，以后都可以在这里翻看。</p>
   <div class="card">${CHANGELOG.map((c, i) => `<details class="chlog" ${i === 0 ? 'open' : ''}><summary><b class="cv">v${esc(c.v)}</b><span class="ct">${esc(c.t)}</span><span class="note cd">${esc(c.d)}</span></summary>${logItems(c)}</details>`).join('')}</div>`;

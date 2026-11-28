@@ -1810,6 +1810,17 @@ nav.side a, nav.side .me, #bnav a, #topnav button, .ios-row, .btn, .seg button, 
 .sp-ck .ico { width: 20px; height: 20px; stroke-width: 2.4; }
 .sp-r[aria-checked="true"] .sp-ck { opacity: 1; }
 </style>
+<style>
+.dg-res{display:grid;gap:8px}.dg-r{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) 3.2em auto;gap:10px;align-items:center}
+.dg-n{font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dg-p{text-align:right;font-variant-numeric:tabular-nums}
+.dg-p.bad,.dg-today b.bad,#dgnext b.bad{color:var(--bad)}.dg-p.mid{color:var(--mid)}.dg-p.ok,#dgnext b.ok{color:var(--ok)}
+.dg-q{font-size:17px;line-height:1.65;margin-top:0;white-space:pre-wrap}
+.dg-today{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-top:14px}
+.sy-sec{margin:18px 0 6px;font-size:15px;color:var(--muted);font-weight:600}.sy-sum{height:12px}.sy-sum div{height:100%}
+.sy-det{margin:0 0 10px 14px}.sy-c+.sy-c{border-top:1px solid var(--line);margin-top:10px;padding-top:10px}.sy-its{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.nm-a{font-size:15px;line-height:1.6;margin-top:4px}.fl-term.nm-q{font-size:20px;line-height:1.5}
+@media (max-width:600px){.dg-r{grid-template-columns:minmax(0,1fr) 3em}.dg-r .bar{grid-column:1/-1;order:3}.dg-r .btn{display:none}.dg-today{flex-wrap:wrap}}
+</style>
 </head>
 <body>
 <div id="boot" aria-hidden="true"><img src="icons/icon-512.png" alt=""><b>食品营养与安全学复习站</b></div>

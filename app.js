@@ -81,8 +81,8 @@ const YEARS = [...new Set(BANK.filter(q => q.y).map(q => q.y))].sort((a, b) => b
 const CS = {};
 META.clusters.forEach(c => CS[c.id] = { qs: [], years: new Set(), bigYears: new Set(), last: 0 });
 BANK.forEach(q => { (q.cs || [q.c]).forEach(c => { const s = CS[c]; if (!s) return; s.qs.push(q); if (q.y) { s.years.add(q.y); if (BIG.includes(q.t) || q.t === '名解') s.bigYears.add(q.y); s.last = Math.max(s.last, q.y); } }); });
-Object.entries(CS).forEach(([id, s]) => { s.n = s.years.size; s.prio = (CL[id].p || 0) + s.n * 3 + Math.min(s.qs.length, 30) / 15; });
-const hotSet = new Set(Object.entries(CS).sort((a, b) => b[1].prio - a[1].prio).slice(0, 14).map(e => e[0]));
+Object.entries(CS).forEach(([id, s]) => { s.n = s.years.size; s.prio = (CL[id].p || 0) + Math.min(s.qs.length, 30) / 30; });
+const hotSet = new Set();
 
 /* ---------- 进度存储 ---------- */
 const LS = 'nssite.v1';
@@ -633,6 +633,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.1", "d": "2026-11-28", "t": "按考纲精简题库，换新配色", "items": ["对照现行考纲逐题排查，删掉 57 道考纲不要求或已过时的题：毒理学和化学致癌的细节名词、寄生虫生态学名词、福建地方产业题、RDA 旧概念和 1997 年版膳食指南、营养状况的检验和临床指标、食谱编制、已废止的 QS 制度和《食品卫生法》等", "「食物上瘾」虽然考纲没写，但 2026 年考过，继续保留", "复习指导里被拆碎的「四种膳食结构」合并回原题；60 多道归错考点的题重新归类；新资源食品的题标注了现行名称「新食品原料」", "只有一年真题，去掉所有「高频考点」标记、排序和筛选；复习路径改为按考纲模块顺序排列", "强调色从陶土橙换成青绿，和食品化学复习站区分开；图标同步换色"]},
   {"v": "1.0", "d": "2026-11-28", "t": "食品营养与安全学复习站 1.0", "items": ["按现行考纲整理 21 个模块：营养学 11 个（绪论、能量、蛋白质、脂类、碳水化合物、维生素、矿物质与水、食物营养价值、特殊人群、慢性病、公共营养），安全学 10 个（绪论与评价、生物性、环境、化学性、天然毒素、包装、加工与非热力杀菌、主要食品、热点、食品安全法）", "题库：2026 真题（回忆版）25 题，名解清单 200 多条（合并五份资料、去重改错），安全题库选择判断简答，营养选择题库（答案由 Claude 补充，存疑的已标出），卫生学笔记问答和营养复习指导问答", "模拟卷按 2026 卷型组卷：选择 30 × 1、名解 10 × 3、简答 10 × 6、论述 3 × 10，共 150 分", "和食品化学复习站共用同一个账号登录，两门课的进度分开保存，互不覆盖", "新增 8 张过程图解：HACCP 七原理、风险分析、毒理学评价四阶段、蛋白质评价指标、肉毒梭菌中毒、丙烯酰胺、生物富集、老年人缺钙机制"]}
 ];
 const APP_VERSION = CHANGELOG[0].v;
@@ -948,14 +949,12 @@ function pToday(m) {
   <h2>今日计划</h2>
   <div class="card"><div class="row" style="margin-bottom:10px"><span class="note">今天打算学多久？</span><div class="seg" id="dur">${[60, 90, 120].map(x => `<button aria-pressed="${dur === x}" data-d="${x}">${x} 分钟</button>`).join('')}</div><span class="sp"></span><span class="timer" id="tm">${S.settings.autoTime === false ? '学习时间记录已暂停' : '正在记录 · 今天 ' + Math.floor(L.min + pend) + ' 分钟'}</span><button class="btn sm" id="tbtn">${S.settings.autoTime === false ? '恢复记录' : '暂停记录'}</button></div>
   <div class="plan">
-    <div class="pi"><span class="min">${plan[0]}′</span><div><b>复习路径：${esc(rc.n)}</b><div class="note">${esc(MODN[rc.m])} · ${yrsT(CS[rec])}。${PL.done ? '三步都完成了，可以加练一个新路径，或者去做下面的任务。' : `已完成 ${pStep}/3 步。先做最新一年的题锚定考点，再补旧题，最后做题型转换；完成三步前这里不会换。`}</div><div class="psteps" aria-hidden="true">${[1, 2, 3].map(n => `<i class="${PP['s' + n] ? 'on' : ''}"></i>`).join('')}</div></div>${pathBtn}</div>
+    <div class="pi"><span class="min">${plan[0]}′</span><div><b>复习路径：${esc(rc.n)}</b><div class="note">${esc(MODN[rc.m])} · ${yrsT(CS[rec])}。${PL.done ? '三步都完成了，可以加练一个新路径，或者去做下面的任务。' : `已完成 ${pStep}/3 步。先做 2026 年真题锚定考点，再做题库里的同类题，最后做题型转换；完成三步前这里不会换。`}</div><div class="psteps" aria-hidden="true">${[1, 2, 3].map(n => `<i class="${PP['s' + n] ? 'on' : ''}"></i>`).join('')}</div></div>${pathBtn}</div>
     <div class="pi"><span class="min">${plan[1]}′</span><div><b>每日自测（${dTot} 题）</b><div class="note">客观题 + 名解 + 简答 + 论述/情境，优先抽到期和薄弱的题。</div></div><button class="btn" data-go="daily">去自测</button></div>
     <div class="pi"><span class="min">${plan[2]}′</span><div><b>错题与到期复习（${due} 题到期）</b><div class="note">把"不会""模糊"的题再过一遍，写下易错点。</div></div><button class="btn" data-go="due">去复习</button></div>
     ${plan[3] ? `<div class="pi"><span class="min">${plan[3]}′</span><div><b>知识点与图解：${esc(item ? item.t : rc.n)}</b><div class="note">读一遍要点，看机理图，标记掌握程度。</div></div><button class="btn" data-go="learn" data-it="${item ? item.id : ''}">去阅读</button></div>` : ''}
   </div></div>
-  <h2>高频考点（按出现年数和近年热度排序）</h2>
-  <div class="list" id="hot"></div>`;
-  $('#hot').innerHTML = Object.entries(CS).sort((a, b) => b[1].prio - a[1].prio).slice(0, 8).map(([id, s]) => clusterRow(id)).join('');
+  `;
   if (HAS_REM) try { window.AndroidApp.setReminderText((featOn('labNight') && nightIds().length ? `睡前回顾：今天有 ${nightIds().length} 道题没掌握 · ` : '') + PL.done ? `今天的复习路径已完成，还有 ${due} 题到期复习` : `今天的复习路径：「${rc.n}」（已完成 ${pStep}/3 步）· ${due} 题到期复习`); } catch (e) { }
   const mp = $('#morePath'); if (mp) mp.onclick = () => { S.planPath = { c: recommendCluster(S.planPath.c), t: Date.now() }; save(); render(); };
   $('#dur').onclick = e => { const b = e.target.closest('[data-d]'); if (b) { S.settings.dur = +b.dataset.d; save(); render(); } };
@@ -1032,7 +1031,7 @@ function pMap(m) {
     mo.items.forEach(it => { const iy = itY[it.id]; s += `<path d="M126,${rootY} C180,${rootY} 180,${iy} 230,${iy}" fill="none" stroke="var(--line)" stroke-width="2"/>`; s += `<g class="nodeT" data-it="${it.id}"><rect x="230" y="${iy - 17}" width="250" height="34" rx="8" fill="var(--surface)" stroke="var(--c-blue-b)"/><text x="242" y="${iy + 5}" font-size="13.5" fill="var(--ink)">${esc(it.id + ' ' + (it.t.length > 15 ? it.t.slice(0, 15) + '…' : it.t))}</text></g>`; });
     rows.forEach(r => { const iy = itY[r.it.id], c = CL[r.c], n = CS[r.c].qs.length; s += `<path d="M480,${iy} C510,${iy} 510,${r.y} 540,${r.y}" fill="none" stroke="var(--line)" stroke-width="2"/><g class="nodeT" data-c="${r.c}"><rect x="540" y="${r.y - 17}" width="214" height="34" rx="17" fill="var(--surface)" stroke="${col(r.c)}" stroke-width="2.4"/><circle cx="558" cy="${r.y}" r="11" fill="${hotSet.has(r.c) ? 'var(--hot)' : 'var(--muted)'}"/><text x="558" y="${r.y + 4}" text-anchor="middle" font-size="11" fill="#fff" font-weight="700">${n}</text><text x="576" y="${r.y + 5}" font-size="13" fill="var(--ink)">${esc(c.n.length > 12 ? c.n.slice(0, 12) + '…' : c.n)}</text></g>`; });
     s += '</svg>';
-    t.innerHTML = `<div class="card tree" style="margin-top:12px"><div class="row"><h3 style="margin:0">第 ${mo.id} 章 ${esc(mo.name)}</h3><span class="sp"></span><span class="note">边框：绿=掌握 黄=模糊 红=薄弱 灰=未练；圆点数字=出现年数（橙色为高频）</span></div><div class="tw">${s}</div></div>`;
+    t.innerHTML = `<div class="card tree" style="margin-top:12px"><div class="row"><h3 style="margin:0">第 ${mo.id} 章 ${esc(mo.name)}</h3><span class="sp"></span><span class="note">边框：绿=掌握 黄=模糊 红=薄弱 灰=未练；圆点数字=题目数</span></div><div class="tw">${s}</div></div>`;
     t.onclick = e => { const g = e.target.closest('.nodeT'); if (!g) return; if (g.dataset.c) { NAV.pathC = g.dataset.c; NAV.pathStep = 1; go('path'); } else { NAV.learnMod = mo.id; NAV.learnOpen = g.dataset.it; go('learn'); } };
   };
   $('#mods').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; NAV.mapMod = +b.dataset.m; $$('#mods .mod').forEach(x => x.setAttribute('aria-pressed', x === b)); drawTree(); $('#tree').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
@@ -1067,8 +1066,8 @@ function pLearn(m) {
 const normQ = t => t.replace(/[\s（）()，。、？?：:；;,.—\-_　]/g, '').replace(/[0-9]+分/g, '');
 function pPath(m) {
   if (!NAV.pathC) {
-    const sorted = Object.keys(CS).sort((a, b) => CS[b].prio - CS[a].prio);
-    m.innerHTML = `<div class="kick">PATHWAY · 新题锚定 → 旧题补充 → 题型转换</div><h1>复习路径</h1><p class="lead">每个考点按三步走：<b>新题锚定</b>（先做最近一年的真题，明确现在怎么考）→ <b>旧题补充</b>（补齐往年问法，相同题合并显示）→ <b>题型转换</b>（同一知识点换成名解、简答、论述、情境题来练）。按优先级排序，橙色条为高频考点。</p>
+    const sorted = Object.keys(CS).sort((a, b) => CL[a].m - CL[b].m || CS[b].prio - CS[a].prio);
+    m.innerHTML = `<div class="kick">PATHWAY · 真题锚定 → 题库补充 → 题型转换</div><h1>复习路径</h1><p class="lead">每个考点按三步走：<b>真题锚定</b>（先做 2026 年真题里的同类题，明确现在怎么考；这个考点 2026 年没考就直接进入下一步）→ <b>题库补充</b>（名解清单和各题库里的同类题，相同题合并显示）→ <b>题型转换</b>（同一知识点换成名解、简答、论述、情境题来练）。按考纲模块顺序排列。</p>
     <div class="row" style="margin-bottom:10px"><div class="seg" id="pm"><button aria-pressed="true" data-m="0">全部</button>${MODS.map(x => `<button data-m="${x.id}">${x.id} ${esc(x.name)}</button>`).join('')}</div></div><div class="list" id="pl">${sorted.map(clusterRow).join('')}</div>`;
     $('#pm').onclick = e => { const b = e.target.closest('[data-m]'); if (!b) return; $$('#pm button').forEach(x => x.setAttribute('aria-pressed', x === b)); const mm = +b.dataset.m; $('#pl').innerHTML = sorted.filter(id => !mm || CL[id].m === mm).map(clusterRow).join(''); };
     $('#pl').onclick = e => { const r = e.target.closest('[data-cl]'); if (r) { NAV.pathC = r.dataset.cl; NAV.pathStep = 1; render(); toTop(); } };
@@ -1080,14 +1079,14 @@ function pPath(m) {
   const order = ['分析', '论述', '简答', '名解', '填空', '选择', '判断'];
   let anchor = real.filter(q => q.y === last).sort((a, b) => order.indexOf(a.t) - order.indexOf(b.t)).slice(0, 3);
   const anchorIds = new Set(anchor.map(q => q.id));
-  const groups = {}; real.filter(q => !anchorIds.has(q.id)).forEach(q => { const k = q.t + '|' + normQ(q.q); (groups[k] = groups[k] || []).push(q); });
+  const groups = {}; s.qs.filter(q => !anchorIds.has(q.id)).forEach(q => { const k = q.t + '|' + normQ(q.q); (groups[k] = groups[k] || []).push(q); });
   const g2 = Object.values(groups).map(g => g.sort((a, b) => b.y - a.y)).sort((a, b) => order.indexOf(a[0].t) - order.indexOf(b[0].t) || b[0].y - a[0].y);
   const typesHas = {}; s.qs.forEach(q => typesHas[q.t] = (typesHas[q.t] || 0) + 1);
   const scen = META.scenarios.filter(x => x.c.includes(id));
   const it = MODS.flatMap(x => x.items).find(x => x.cs.includes(id));
   m.innerHTML = `<div class="row"><button class="btn sm" id="back">← 全部考点</button><span class="sp"></span>${it ? `<button class="btn sm" id="toK">看知识点 ${esc(it.id)}</button>` : ''}</div>
   <h1 style="margin-top:10px">${esc(c.n)}</h1><p class="lead">${esc(MODN[c.m])} · ${yrsT(s)} · 共 ${s.qs.length} 题 ${heatHTML(id)}</p>
-  <div class="steps" id="st">${[['新题锚定', `${last} 年 · ${anchor.length} 题`], ['旧题补充', `${g2.length} 组 · 相同题已合并`], ['题型转换', `${Object.keys(typesHas).map(t => TLABEL[t]).join('、')}`]].map(([n, d], i) => `<button class="step ${P['s' + (i + 1)] ? 'done' : ''}" data-s="${i + 1}" aria-pressed="${NAV.pathStep === i + 1}"><b>${i + 1}. ${n}</b><span>${esc(d)}</span></button>`).join('')}</div>
+  <div class="steps" id="st">${[['真题锚定', last ? `${last} 年 · ${anchor.length} 题` : '2026 年未考 · 可跳过'], ['题库补充', `${g2.length} 组 · 相同题已合并`], ['题型转换', `${Object.keys(typesHas).map(t => TLABEL[t]).join('、')}`]].map(([n, d], i) => `<button class="step ${P['s' + (i + 1)] ? 'done' : ''}" data-s="${i + 1}" aria-pressed="${NAV.pathStep === i + 1}"><b>${i + 1}. ${n}</b><span>${esc(d)}</span></button>`).join('')}</div>
   <div id="sb" style="margin-top:14px"></div>`;
   $('#back').onclick = () => { NAV.pathC = null; render(); };
   if (it) $('#toK').onclick = () => { NAV.learnMod = +it.id.split('-')[0]; NAV.learnOpen = it.id; go('learn'); };
@@ -1095,11 +1094,11 @@ function pPath(m) {
   const sb = $('#sb');
   const doneBtn = n => { const b = document.createElement('div'); b.className = 'row'; b.style.marginTop = '12px'; b.innerHTML = `<span class="sp"></span><button class="btn ${P['s' + n] ? '' : 'pri'}">${P['s' + n] ? '已完成，点击取消' : '完成这一步'}</button>`; b.querySelector('button').onclick = () => { P['s' + n] = !P['s' + n]; S.path[id] = P; save(); if (P['s' + n] && n < 3) NAV.pathStep = n + 1; render(); toTop(); }; return b; };
   if (NAV.pathStep === 1) {
-    sb.innerHTML = `<div class="warnbox">先做 ${last} 年的题，确定这个考点现在的考法。不看答案先写，写完再对照、打分。</div>`;
+    sb.innerHTML = last ? `<div class="warnbox">先做 ${last} 年的真题，确定这个考点现在的考法。不看答案先写，写完再对照、打分。</div>` : `<div class="warnbox">这个考点 2026 年没有出过大题（选择题只回忆出 2 道，不代表没考），直接点下面的按钮进入第 2 步。</div>`;
     anchor.forEach(q => { const d = qcard(q); d.style.marginTop = '10px'; sb.append(d); });
     sb.append(doneBtn(1));
   } else if (NAV.pathStep === 2) {
-    sb.innerHTML = `<div class="warnbox">往年问法按题型排列，相同或几乎相同的题合并成一组，标出全部年份。重复出现的题更要背熟。</div><div class="list" id="old" style="margin-top:10px">${g2.map(g => { const q = g[0], l = qs(q.id).l; return `<div class="li" data-q="${q.id}" style="cursor:pointer"><div class="stripe l${l}"></div><div class="main"><div class="t">${esc(q.q.split('\n')[0].slice(0, 90))}</div><div class="s"><span class="chip">${TLABEL[q.t]}</span><span>${g.map(x => x.y).join('、')}</span>${g.length > 1 ? `<span class="chip hot">考过 ${g.length} 次</span>` : ''}<span class="lv l${l}"><i></i>${LVL[l]}</span></div></div></div>`; }).join('') || '<p class="empty">这个考点只有一年考过。</p>'}</div>`;
+    sb.innerHTML = `<div class="warnbox">题库里的同类题按题型排列，相同或几乎相同的题合并成一组，标出来源。</div><div class="list" id="old" style="margin-top:10px">${g2.map(g => { const q = g[0], l = qs(q.id).l; return `<div class="li" data-q="${q.id}" style="cursor:pointer"><div class="stripe l${l}"></div><div class="main"><div class="t">${esc(q.q.split('\n')[0].slice(0, 90))}</div><div class="s"><span class="chip">${TLABEL[q.t]}</span><span>${[...new Set(g.map(ylab))].join('、')}</span><span class="lv l${l}"><i></i>${LVL[l]}</span></div></div></div>`; }).join('') || '<p class="empty">这个考点只有一年考过。</p>'}</div>`;
     $('#old').onclick = e => { const r = e.target.closest('[data-q]'); if (!r) return; const nx = r.nextElementSibling; if (nx && nx.classList.contains('q')) { nx.remove(); return; } accordionCollapse($('#old'), r); r.after(qcard(BY[r.dataset.q], { onRated: () => { } })); };
     sb.append(doneBtn(2));
   } else {
@@ -1131,7 +1130,7 @@ function filtered() {
   if (f.c) a = a.filter(q => q.c === f.c);
   if (f.order === 'new') a.sort((x, y) => (y.y || 0) - (x.y || 0));
   else if (f.order === 'old') a.sort((x, y) => (x.y || 2027) - (y.y || 2027));
-  else if (f.order === 'hot') a.sort((x, y) => (CS[y.c] ? CS[y.c].prio : 0) - (CS[x.c] ? CS[x.c].prio : 0) || y.y - x.y);
+  else if (f.order === 'hot') a.sort((x, y) => (CL[x.c] ? CL[x.c].m : 99) - (CL[y.c] ? CL[y.c].m : 99) || y.y - x.y);
   else if (f.order === 'rand') { const seed = f.seed || (f.seed = Math.random()); a = a.map(q => [hash(q.id + seed), q]).sort((x, y) => x[0] - y[0]).map(x => x[1]); }
   return a;
 }
@@ -1154,7 +1153,7 @@ function pPractice(m) {
     <div class="row"><select id="fm" aria-label="模块"><option value="0">全部模块</option>${MODS.map(x => `<option value="${x.id}" ${f.m === x.id ? 'selected' : ''}>${x.id} ${esc(x.name)}</option>`).join('')}</select>
     <select id="fl" aria-label="掌握程度">${[['all', '全部掌握程度'], ['0', '未练'], ['1', '不会'], ['2', '模糊'], ['3', '掌握'], ['due', '今天到期']].map(([v, n]) => `<option value="${v}" ${f.lv === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
     <select id="fsrc" aria-label="来源">${[['all', '全部来源'], ['2026真题', '2026 真题'], ['名解清单', '名解清单'], ['安全题库', '安全题库'], ['D', '营养题库'], ['卫生学笔记', '卫生学笔记问答'], ['复习指导', '营养复习指导'], ['情境', '原创情境题']].map(([v, n]) => `<option value="${v}" ${(f.src || 'all') === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
-    <select id="fo" aria-label="排序">${[['new', '真题在前'], ['old', '题库在前'], ['hot', '高频考点优先'], ['rand', '随机']].map(([v, n]) => `<option value="${v}" ${f.order === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
+    <select id="fo" aria-label="排序">${[['new', '真题在前'], ['old', '题库在前'], ['hot', '按考纲模块'], ['rand', '随机']].map(([v, n]) => `<option value="${v}" ${f.order === v ? 'selected' : ''}>${n}</option>`).join('')}</select>
     ${f.c ? `<span class="chip">考点：${esc(CL[f.c].n)} <button class="btn sm ghost" id="fcx" aria-label="取消考点筛选">×</button></span>` : ''}</div></div></div>`}
   <div class="row" style="margin:12px 0"><span class="note">共 ${list.length} 题${list.length ? `，第 ${f.i + 1} 题` : ''}${doneN ? `<span class="pr-done"> · 本轮已做 ${doneN} 题（做过的题留在本轮，改筛选或重新进入页面后更新）</span>` : ''}</span><span class="sp"></span><button class="btn sm" id="lst">${f.showList ? '收起列表' : '题目列表'}</button></div>
   <div id="pl2"></div><div id="card"></div>`;
@@ -1280,7 +1279,7 @@ function pMock(m) {
   const M = NAV.mock;
   if (!M) {
     m.innerHTML = `<div class="kick">MOCK EXAM · 150 分</div><h1>模拟卷</h1><p class="lead">按 2026 年卷型组卷：选择题 30 题（每题 1 分）、名词解释 10 题（每题 3 分）、简答题 10 题（每题 6 分）、论述题 3 题（每题 10 分，题量不够时用情境分析题补），满分 150 分，限时 180 分钟。也可以做 2026 年整套真题（回忆版，选择题只有 2 道）。交卷后对照参考答案给自己打分。</p>
-    <div class="grid g2"><div class="card"><h3>按现行卷型组卷</h3><p class="note">优先抽薄弱和高频考点的题，每次组卷都不同。</p><button class="btn pri" id="mk1">开始一套模拟卷</button></div>
+    <div class="grid g2"><div class="card"><h3>按现行卷型组卷</h3><p class="note">按考纲各模块抽题，优先抽薄弱的题，每次组卷都不同。</p><button class="btn pri" id="mk1">开始一套模拟卷</button></div>
     <div class="card"><h3>按年份做真题</h3><div class="row"><select id="my" aria-label="年份">${YEARS.map(y => `<option>${y}</option>`).join('')}</select><button class="btn" id="mk2">开始</button></div><p class="note">2026 年为回忆版，选择题只回忆出 2 道，满分按 2026 年分值估算，仅供参考。</p></div></div>
     <h2>历史成绩</h2>${S.mocks.length ? `<div class="tw"><table class="t"><tr><th>时间</th><th>试卷</th><th>得分</th><th>用时</th></tr>${S.mocks.slice().reverse().map(x => `<tr><td>${new Date(x.ts).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(x.title)}</td><td><b>${x.score}</b> / ${x.total}</td><td>${x.min != null ? x.min + " 分钟" : "—"}</td></tr>`).join('')}</table></div>` : '<p class="empty">还没有做过模拟卷。</p>'}`;
     $('#mk1').onclick = () => { NAV.mock = { title: '现行卷型模拟卷', ids: makeMock('mix'), start: Date.now(), sub: false, sc: {}, mix: true }; render(); };
@@ -1511,10 +1510,10 @@ function sprintHTML() {
   const chip = id => `<button class="chip cl" data-cl="${id}">${esc(CL[id].n)}</button>`;
   let body = '';
   if (days === 0) body = `<p class="sp-ph">今天考试，加油！</p><p class="note">不再刷新题。早点出门，带好证件和文具，考前翻一下错题本里的笔记就好。</p>`;
-  else if (days <= 2) body = `<p class="sp-ph">考前最后两天：只回顾，不做新题</p><ul class="chg"><li>把高频考点的要点过一遍：${all.slice(0, 8).map(chip).join('')}</li><li>${featOn('labFlash') ? '<a href="#flash">名解闪卡</a>' : '名词解释'}快速过一轮，只看「还不会」的</li><li>翻错题本里的笔记，早点睡</li></ul>`;
+  else if (days <= 2) body = `<p class="sp-ph">考前最后两天：只回顾，不做新题</p><ul class="chg"><li>把各模块的速查手册过一遍</li><li>${featOn('labFlash') ? '<a href="#flash">名解闪卡</a>' : '名词解释'}快速过一轮，只看「还不会」的</li><li>翻错题本里的笔记，早点睡</li></ul>`;
   else if (days <= 7) {
     const wrong = BANK.filter(q => qs(q.id).w).length, due = BANK.filter(q => isDue(q.id)).length;
-    body = `<p class="sp-ph">最后一周：错题清零 + 模拟卷</p><ul class="chg"><li>错题本还有 <b>${wrong}</b> 题，今天到期 <b>${due}</b> 题 <button class="btn sm" data-go="due">去复习</button></li><li>${days % 2 === 1 ? '今天做一套模拟卷，严格按 3 小时计时 <button class="btn sm" data-go="mock">去做模拟卷</button>' : '今天不做整卷，把昨天模拟卷里丢分的题重新写一遍'}</li>${left.length ? `<li>还没过完、最常考的几个考点，挑一两个快速看要点：${left.slice(0, 4).map(chip).join('')}</li>` : ''}</ul>`;
+    body = `<p class="sp-ph">最后一周：错题清零 + 模拟卷</p><ul class="chg"><li>错题本还有 <b>${wrong}</b> 题，今天到期 <b>${due}</b> 题 <button class="btn sm" data-go="due">去复习</button></li><li>${days % 2 === 1 ? '今天做一套模拟卷，严格按 3 小时计时 <button class="btn sm" data-go="mock">去做模拟卷</button>' : '今天不做整卷，把昨天模拟卷里丢分的题重新写一遍'}</li>${left.length ? `<li>还没过完的考点，挑一两个快速看要点：${left.slice(0, 4).map(chip).join('')}</li>` : ''}</ul>`;
   } else {
     const L = days - 7, per = Math.max(1, Math.ceil(left.length / L));
     if (!left.length) body = `<p class="sp-ph">所有考点都过完了，提前进入复习阶段</p><p class="note">每天做错题和到期复习，隔天一套模拟卷。离考试一周时，冲刺计划会自动切到最后一周的安排。</p>`;
@@ -1778,7 +1777,7 @@ const LABS = [
   /* labTrend 需要多年真题，本站不提供 */ { hide: 1, k: 'labTrend', t: '考点趋势提示', d: '根据历年真题的出现规律，在考点上标出：连续 3 年都考、高频但近两年没考、近年新出现。帮你在最后阶段判断复习的轻重。', how: ['「连续 3 年都考」：最近三年每年都出现', '「高频 · 近两年没考」：出现过 6 年以上，但最近两年没出现', '「近年新出现」：最近五年才开始考，出现不超过 3 次', '这只是历年规律的参考，不是押题'], where: '首页高频考点、复习路径列表' },
   { k: 'labNight', t: '睡前五分钟回顾', d: '把今天评了「不会」「模糊」的题集中起来，睡前快速过一遍答案要点。睡眠期间大脑会巩固睡前接触的内容，花的时间少、效果好。', how: ['今天有评「不会」「模糊」的题时，首页出现回顾卡片', '晚上 7 点以后卡片会更醒目', '安卓 App 的每日提醒会顺带提示睡前回顾的题数'], where: '首页' },
   { k: 'labSearch', t: '悬浮搜索框', d: '把「检索」从侧边栏移到页面上方的悬浮搜索框，在任何页面都能随手搜，不用离开当前页面。', how: ['点页面顶部的搜索框，或按 ⌘K / Ctrl K、/ 键打开', '边输入边出结果，点题目直接弹出题卡', '手机上在顶栏右侧的放大镜图标'], where: '页面顶部；手机在顶栏' },
-  { k: 'labAccordion', t: '展开一题自动收起上一题', d: '在题目列表里点开一道新题时，之前展开的那道题会自动收起来，列表不会越拉越长，当前这道题也会留在原来的位置，不会因为上面的题收起而跳走。', how: ['错题本：点题目展开时，收起其他已展开的题', '复习路径第 2 步「往年问法」：同样只保留一道展开', '再点一次已展开的题，照常收起'], where: '错题本、复习路径「往年问法」的题目列表' }
+  { k: 'labAccordion', t: '展开一题自动收起上一题', d: '在题目列表里点开一道新题时，之前展开的那道题会自动收起来，列表不会越拉越长，当前这道题也会留在原来的位置，不会因为上面的题收起而跳走。', how: ['错题本：点题目展开时，收起其他已展开的题', '复习路径第 2 步「题库补充」：同样只保留一道展开', '再点一次已展开的题，照常收起'], where: '错题本、复习路径「题库补充」的题目列表' }
 ];
 /* 试验性功能「展开一题自动收起上一题」：收起同一列表里其他展开的题卡，并保持刚点的那一行在屏幕上的位置不动 */
 function accordionCollapse(list, row) {
@@ -1809,10 +1808,10 @@ function hbClusterData(id) {
   const bs = new Set(), bigs = s.qs.filter(q => BIG.includes(q.t)).sort((a, b) => (b.y || 0) - (a.y || 0)).filter(q => { const k = q.q.replace(/\s/g, '').slice(0, 24); if (bs.has(k)) return false; bs.add(k); return true; }).slice(0, 2)
     .map(q => { const pts = answerPoints(q); return { id: q.id, tag: `${ylab(q)} · ${TLABEL[q.t] || q.t}`, q: hbCut(q.q.replace(/\n/g, ' '), 90), pts: pts.slice(0, 8).map(p => ({ label: p.label, text: hbCut(String(p.label ? p.body : p.text).replace(/^[\s：:]+/, ''), 52) })), more: Math.max(0, pts.length - 8) }; });
   const [lc, ln] = hbLevel(id);
-  return { id, name: c.n, hot: hotSet.has(id), meta: `考过 ${s.n} 年${s.last ? ' · 最近 ' + s.last : ''}`, lc, ln, terms, bigs };
+  return { id, name: c.n, hot: false, meta: `${yrsT(s)} · ${s.qs.length} 题`, lc, ln, terms, bigs };
 }
 function hbMods() {
-  const keep = id => (HB.f === 'hot' ? hotSet.has(id) : HB.f === 'weak' ? hbLevel(id)[0] !== 'ok' : true);
+  const keep = id => (HB.f === 'weak' ? hbLevel(id)[0] !== 'ok' : true);
   return MODS.filter(mo => !HB.mod || mo.id === HB.mod).map(mo => [mo, [...new Set(mo.items.flatMap(i => i.cs))].filter(id => CS[id] && CL[id] && CL[id].m === mo.id && keep(id))]).filter(x => x[1].length);
 }
 function hbClusterHTML(d) {
@@ -1827,7 +1826,7 @@ function pHandbook(m) {
   const mods = hbMods(), n = mods.reduce((a, x) => a + x[1].length, 0);
   const pdfBtn = HB.busy ? `<button class="btn sm" disabled>${esc(HB.busy)}</button>` : HB.pdf ? `<button class="btn sm pri" id="hbS">分享 / 保存 PDF（${HB.pdf.pages} 页）</button>` : '<button class="btn sm" id="hbP">生成 PDF</button>';
   m.innerHTML = `<p class="ios-note hb-lead">每个考点最常考的名词解释和大题要点压缩在一起，考前快速过一遍。点名词或题目看完整答案。</p>
-  <div class="hb-bar"><div class="seg" id="hbF">${[['all', '全部'], ['hot', '只看高频'], ['weak', '只看没掌握']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${HB.f === v}">${t}</button>`).join('')}</div>
+  <div class="hb-bar"><div class="seg" id="hbF">${[['all', '全部'], ['weak', '只看没掌握']].map(([v, t]) => `<button data-v="${v}" aria-pressed="${HB.f === v}">${t}</button>`).join('')}</div>
     <select id="hbM" aria-label="模块"><option value="0">全部模块</option>${MODS.map(mo => `<option value="${mo.id}" ${HB.mod === mo.id ? 'selected' : ''}>${mo.id} ${esc(mo.name)}</option>`).join('')}</select>
     <span class="note">${n} 个考点</span><span class="sp"></span><span id="hbPdf">${pdfBtn}</span></div>
   ${mods.length ? mods.map(([mo, ids]) => `<h3 class="hb-mh">${mo.id} ${esc(mo.name)}</h3>${ids.map(id => hbClusterHTML(hbClusterData(id))).join('')}`).join('') : '<div class="card"><p class="note" style="margin:0">这个筛选下没有考点。</p></div>'}`;
@@ -1846,7 +1845,7 @@ async function hbMakePdf(m) {
   const setBusy = t => { HB.busy = t; const s = m.querySelector('#hbPdf'); if (s) s.innerHTML = t ? `<button class="btn sm" disabled>${esc(t)}</button>` : ''; };
   setBusy('正在生成 PDF…');
   try {
-    const title = '食品营养与安全学 · 考前速查手册', sub = `${HB.mod ? HB.mod + ' ' + MODN[HB.mod] : '全部模块'} · ${{ all: '全部考点', hot: '只看高频', weak: '只看没掌握' }[HB.f]} · ${dkey()} 生成`;
+    const title = '食品营养与安全学 · 考前速查手册', sub = `${HB.mod ? HB.mod + ' ' + MODN[HB.mod] : '全部模块'} · ${{ all: '全部考点', weak: '只看没掌握' }[HB.f] || '全部考点'} · ${dkey()} 生成`;
     const jpgs = await hbRender(mods, title, sub, n => setBusy(`正在生成 PDF… 第 ${n} 页`));
     HB.pdf = { blob: pdfFromJpegs(jpgs), pages: jpgs.length, name: `考前速查手册-${dkey()}.pdf` };
   } catch (e) { toast('PDF 生成失败：' + (e.message || e)); }
@@ -1968,7 +1967,7 @@ function wkAdvice(W) {
   const due = Object.values(S.q).filter(s => s && s.w && s.d && s.d < Date.now() + 7 * DAY).length;
   if (due) out.push(`错题本里有 ${due} 道题会在下周到期复习，记得清掉。`);
   if (!W.mocks.length) out.push('这周没有做模拟卷，建议周末计时做一套，检查答题速度。');
-  if (S.settings.exam) { const left = Math.ceil((new Date(S.settings.exam + 'T00:00:00') - sod()) / DAY); if (left > 0 && left <= 30) out.push(`离考试还有 ${left} 天，${left <= 7 ? '最后一周只看错题和速查手册，不再开新内容。' : '开始把重心转到错题、模拟卷和高频考点。'}`); }
+  if (S.settings.exam) { const left = Math.ceil((new Date(S.settings.exam + 'T00:00:00') - sod()) / DAY); if (left > 0 && left <= 30) out.push(`离考试还有 ${left} 天，${left <= 7 ? '最后一周只看错题和速查手册，不再开新内容。' : '开始把重心转到错题、模拟卷和速查手册。'}`); }
   return out;
 }
 function wkChart(W) {

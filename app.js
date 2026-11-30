@@ -344,8 +344,35 @@ function rate(id, l) {
   if (l === 1) { s.c = 0; s.d = now + 10 * 60e3; s.w = 1; }
   else if (l === 2) { s.c = 0; s.d = sod() + DAY; s.w = 1; }
   else { s.c = (s.c || 0) + 1; s.d = sod() + [2, 4, 7, 15, 30][Math.min(s.c - 1, 4)] * DAY; if (s.c >= 2) s.w = 0; }
-  S.q[id] = s; logDone(); save(); refreshRows(id);
+  S.q[id] = s;
+  /* 同一道题在不同年份重复出过（题型和题干一样）：掌握程度和复习时间一起更新，各年份的副本不会一个「掌握」一个「未练」 */
+  for (const x of dupsOf(id)) { const o = S.q[x] || {}; S.q[x] = Object.assign({ w: 0 }, o, { l: s.l, n: Math.max(o.n || 0, s.n), c: s.c, d: s.d, t: s.t }); if (s.w === 0) S.q[x].w = 0; refreshRows(x); }
+  logDone(); save(); refreshRows(id);
   haptic(l === 3 ? 'confirm' : l === 1 ? 'reject' : 'tap');
+}
+/* 重复出现的题：按「题型 + 去掉空格标点的题干」分组 */
+const DUP_ALIAS = { '持久性有机物污染': '持久性有机污染物' };
+function dupKey(q) { const s = String(q.q).replace(/[（(][^）)]*[）)]/g, '').replace(/[\s（）()，。、？?：:；;,.—\-_　]/g, '').replace(/[0-9]+分/g, ''); return q.t + '|' + (DUP_ALIAS[s] || s); }
+let DUPS = null;
+function dupsOf(id) {
+  if (!DUPS) {
+    DUPS = new Map(); const g = new Map();
+    BANK.forEach(q => { const k = dupKey(q); (g.get(k) || g.set(k, []).get(k)).push(q.id); });
+    g.forEach(ids => { if (ids.length > 1) ids.forEach(i => DUPS.set(i, ids.filter(x => x !== i))); });
+  }
+  return DUPS.get(id) || [];
+}
+/* 旧进度补齐：同一道题只在某一年评过分时，把其他年份的副本补成同样的进度（只补没评过的，不覆盖已有记录） */
+function dupFill() {
+  dupsOf(''); let ch = 0; const done = new Set();
+  DUPS.forEach((others, id) => {
+    if (done.has(id)) return; const all = [id, ...others]; all.forEach(x => done.add(x));
+    const rated = all.filter(x => S.q[x] && S.q[x].l); if (!rated.length || rated.length === all.length) return;
+    const src = S.q[rated.reduce((a, b) => ((S.q[b].t || 0) > (S.q[a].t || 0) ? b : a))];
+    all.forEach(x => { if (!(S.q[x] && S.q[x].l)) { S.q[x] = Object.assign({}, S.q[x] || {}, { l: src.l, n: src.n || 1, c: src.c || 0, d: src.d, t: src.t, w: (S.q[x] && S.q[x].w) || 0 }); ch++; } });
+  });
+  if (ch) save();
+  return ch;
 }
 /* 打分后，页面上同一道题的列表行（色条、掌握状态）马上跟着更新，不用重新进页面 */
 function refreshRows(id) {
@@ -360,6 +387,23 @@ const isDue = id => { const s = S.q[id]; return s && s.l > 0 && s.d <= Date.now(
 /* ---------- 题卡 ---------- */
 function keyLetter(q) { const m = /^\s*([A-E])(?![A-Za-z])/.exec(q.key || ''); return m ? m[1] : null; }
 function keyTF(q) { const m = /^\s*([√×])/.exec(q.key || ''); return m ? m[1] : null; }
+/* 判断题的两个按钮：圆形图标 + 对/错 */
+const TF_IC = { '√': '<path d="M6.5 12.5l3.8 3.8 7.2-8.1"/>', '×': '<path d="M7.5 7.5l9 9M16.5 7.5l-9 9"/>' };
+function tfBtns(attr, cls = () => '') { return `<div class="tf-row">${[['√', '对'], ['×', '错']].map(([a, t]) => `<button class="opt tf ${a === '√' ? 'tf-y' : 'tf-n'}${cls(a)}" ${attr}="${a}" aria-label="${t}"><span class="tf-ic">${SV(TF_IC[a])}</span><span class="tf-t">${t}</span></button>`).join('')}</div>`; }
+/* 选择题的正确选项：字母（A–E），或 2004 年那种（1）（2）编号且只有一个答案 */
+function choiceKey(q) {
+  if (!(q.opts && q.opts.length)) return null;
+  const k = keyLetter(q); if (k && q.opts.some(([a]) => a === k)) return k;
+  const n = /^\s*[（(](\d)[)）][^；;（(]*$/.exec(q.key || ''); return n && q.opts.some(([a]) => a === n[1]) ? n[1] : null;
+}
+/* 一题多空或多选（2004 年的几道）：按「；」把答案拆成每一空要选的编号；空数对不上时当成一空多选 */
+function choiceBlanks(q) {
+  if (q.t !== '选择' || !(q.opts && q.opts.length) || choiceKey(q)) return null;
+  const ids = new Set(q.opts.map(([a]) => a)), segs = (q.key || '').split(/[；;]/).map(x => (x.match(/\d/g) || []).filter(d => ids.has(d))).filter(x => x.length);
+  if (!segs.length) return null;
+  const nb = (q.q.match(/_{2,}/g) || []).length;
+  return nb >= 2 && segs.length === nb ? segs : [[...new Set(segs.flat())]];
+}
 function chipsFor(q, extra = '') {
   const s = qs(q.id); const c = CL[q.c];
   const src = q.src === '汇编' ? '<span class="chip src1">汇编答案</span>' : q.src === '补充' ? '<span class="chip src2">补充答案</span>' : '<span class="chip src3">整理答案</span>';
@@ -490,10 +534,12 @@ window.addEventListener('hashchange', ttsStop);
 
 function qcard(q, o = {}) {
   const el = document.createElement('div'); el.className = 'card q'; el.dataset.id = q.id;
-  const s = qs(q.id); const kl = keyLetter(q), tf = keyTF(q);
+  const s = qs(q.id); const kl = choiceKey(q), tf = keyTF(q), MB = choiceBlanks(q);
   let body = '';
-  if (q.opts && q.opts.length) body = `<div class="opts">${q.opts.map(([a, t]) => `<button class="opt" data-o="${esc(a)}">${esc(/^\d$/.test(a) ? '（' + a + '）' : a + '.')} ${esc(t)}</button>`).join('')}</div>`;
-  else if (q.t === '判断') body = `<div class="row"><button class="opt" data-o="√">√ 对</button><button class="opt" data-o="×">× 错</button></div>`;
+  const optLab = a => /^\d$/.test(a) ? '（' + a + '）' : a + '.';
+  if (MB) body = `<div class="mb-wrap">${MB.map((want, i) => `<div class="mb-blank" data-bi="${i}">${MB.length > 1 ? `<span class="mb-lab">第 ${i + 1} 空${want.length > 1 ? `（选 ${want.length} 个）` : ''}</span>` : `<span class="mb-lab">选 ${want.length} 个</span>`}<div class="mb-opts">${q.opts.map(([a, t]) => `<button class="opt mb-o" data-mb="${esc(a)}" aria-pressed="false">${esc(optLab(a))} ${esc(t)}</button>`).join('')}</div></div>`).join('')}<div class="row"><span class="sp"></span><button class="btn sm pri" data-mbok disabled>确认答案</button></div></div>`;
+  else if (q.opts && q.opts.length) body = `<div class="opts">${q.opts.map(([a, t]) => `<button class="opt" data-o="${esc(a)}">${esc(/^\d$/.test(a) ? '（' + a + '）' : a + '.')} ${esc(t)}</button>`).join('')}</div>`;
+  else if (q.t === '判断') body = tfBtns('data-o');
   else body = `<textarea placeholder="${q.t === '名解' ? '先写出定义的关键词，再对答案' : OBJ.includes(q.t) ? '填写答案' : '先列出答题要点（可以只写关键词），再对答案'}" aria-label="作答"></textarea>`;
   const TMR = featOn('labTimer') && TLIM[q.t] && !(q.opts && q.opts.length) && q.t !== '判断';
   el.innerHTML = `<div class="qmeta">${chipsFor(q, o.extraChip || '')}${TMR ? `<span class="chip tmr" data-tmr>⏱ 建议 ${TLIM[q.t]} 分钟${s.tu ? ' · 上次用时 ' + mmss(s.tu) : ''}</span>` : ''}</div><div class="qtext">${esc(q.q)}</div>${body}
@@ -547,6 +593,27 @@ function qcard(q, o = {}) {
     const rp = e.target.closest('[data-rp]'); if (rp) { const open = rp.classList.toggle('open'); $('.rc1', rp).hidden = !open; $('.rtap', rp).hidden = open; return; }
     const fc = e.target.closest('.fc'); if (fc) { const open = fc.classList.toggle('open'); $('.fct', fc).hidden = !open; $('.fcb', fc).hidden = open; return; }
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.mb !== undefined && MB) {
+      if (shown) return;
+      const bl = b.closest('.mb-blank'), want = MB[+bl.dataset.bi];
+      if (want.length === 1) $$('.mb-o', bl).forEach(x => x.setAttribute('aria-pressed', x === b ? 'true' : 'false'));
+      else b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true');
+      $$('.mb-o', bl).forEach(x => x.classList.toggle('sel', x.getAttribute('aria-pressed') === 'true'));
+      $('[data-mbok]', el).disabled = !$$('.mb-blank', el).every(x => $$('.mb-o[aria-pressed="true"]', x).length);
+      return;
+    }
+    if (b.dataset.mbok !== undefined && MB) {
+      if (shown) return;
+      let all = true;
+      $$('.mb-blank', el).forEach(bl => {
+        const want = new Set(MB[+bl.dataset.bi]), got = new Set($$('.mb-o[aria-pressed="true"]', bl).map(x => x.dataset.mb));
+        const ok = want.size === got.size && [...want].every(x => got.has(x)); if (!ok) all = false;
+        $$('.mb-o', bl).forEach(x => { x.disabled = true; if (want.has(x.dataset.mb)) x.classList.add('right'); else if (got.has(x.dataset.mb)) x.classList.add('wrong'); });
+        bl.insertAdjacentHTML('beforeend', `<span class="mb-res ${ok ? 'ok' : 'no'}">${ok ? '✓ 对' : '✗ 正确：' + MB[+bl.dataset.bi].map(d => '（' + d + '）').join('')}</span>`);
+      });
+      b.hidden = true; reveal(); doRate(all ? 3 : 1, true);
+      return;
+    }
     if (b.dataset.o) {
       if (shown) return;
       $$('.opt', el).forEach(x => x.classList.remove('sel')); b.classList.add('sel');
@@ -635,6 +702,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.5", "d": "2026-11-30", "t": "判断题新样式，重复题进度统一", "items": ["判断题的「对」「错」改成两个并排的大按钮，带圆形的勾和叉图标；选完后答对变绿、答错变红，正确的那个也会标出来。专项练习、每日自测、模拟卷、摸底诊断都是这个样式", "同一道题在不同来源重复出现时（包括写法略有不同的，比如 2026 真题的「食物的血糖生成指数」和名解清单的「食物的血糖生成指数（GI）」、「持久性有机物污染」和「持久性有机污染物」），在任何地方评分都会一起更新所有副本；名解闪卡里也只出一张", "已有的进度会自动补齐：只在其中一处评过分的，其他没评过的副本补成同样的进度（已有的评分不会被覆盖）"]},
   {"v": "1.4", "d": "2026-11-28", "t": "新功能改为可选", "items": ["摸底诊断、考纲地图、数字速记移到「设置 → 试验性功能」，默认关闭，需要时再打开", "摸底诊断关闭时，冲刺计划和复习路径不再按诊断结果调整顺序；打开后恢复，之前的诊断结果和数字卡记录都还在"]},
   {"v": "1.3", "d": "2026-11-28", "t": "新增摸底诊断、考纲地图、数字速记", "items": ["摸底诊断：每个模块抽 2 题，约 40 题、20 分钟，按模块给出得分；冲刺计划和复习路径会把弱的模块往前排", "考纲地图：把现行考纲拆成 43 条要求，每条挂上考点和题目，按「已掌握 / 进行中 / 薄弱 / 未开始」上色，点开可以直接去复习路径、练题或看知识点", "数字速记：63 张数字卡（能量系数、GI 和 BMI 分级、膳食宝塔、DRIs、限量标准、杀菌条件等），每张注明依据；有卡片和速查表两种看法", "三个新功能的记录都会跟着账号同步"]},
   {"v": "1.2", "d": "2026-11-28", "t": "加回 57 道题，换玻璃主题背景", "items": ["老师确认 1.1 版删掉的 57 道题仍有可能考，已全部加回题库（共 607 题：原 611 题里有 4 道是被拆碎的膳食结构碎片，已并回原题）；合并碎片题、重新归类考点、新食品原料注释这些修正继续保留", "液态玻璃主题的背景换成青绿色调，和强调色一致", "新增 Claude 内可访问版：在 Claude 里直接打开，进度用 Claude 账号保存"]},
@@ -858,6 +926,7 @@ function go(page) { if (location.hash.slice(1) === page) render(); else goHash(p
 document.addEventListener('click', e => { const a = e.target.closest('[data-jump]'); if (!a) return; pSettings.jump = a.dataset.jump;
   if (location.hash === '#settings') { e.preventDefault(); const t = document.getElementById(pSettings.jump); pSettings.jump = null; if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 function render() {
+  if (!render.dupDone) { render.dupDone = true; try { dupFill(); } catch (e) { } }
   const SROUTE = ['settings', 'labs', 'handbook', 'weekly'], sh = location.hash.slice(1);
   if (SROUTE.includes(sh)) {   /* 设置是浮窗：打开窗口（或直接打开其中的二级页面），背后留在原来的页面 */
     const back = render.last && !SROUTE.includes(render.last) ? render.last : 'today';
@@ -1285,7 +1354,7 @@ function mockOpts(q, M) {
   const items = q.t === '判断' ? [['√', '对'], ['×', '错']] : q.opts;
   const lab = a => q.t === '判断' ? a : /^\d$/.test(a) ? '（' + a + '）' : a + '.';
   const sh = a => /^\d$/.test(a) ? '（' + a + '）' : a;
-  return `<div class="opts">${items.map(([a, t]) => `<button class="${cls(a)}" data-mo="${esc(a)}" ${M.sub ? 'disabled' : ''}>${esc(lab(a))} ${esc(t)}</button>`).join('')}</div>${M.sub ? `<p class="note">${mine ? (mine === right ? '✓ 答对了' : '✗ 你选了 ' + esc(sh(mine)) + '，正确答案是 ' + esc(sh(right))) : '未作答 · 正确答案是 ' + esc(sh(right))}（已自动判分）</p>` : ''}`;
+  return `${q.t === '判断' ? tfBtns('data-mo', a => cls(a).replace(/^opt/, '')).replace(/<button /g, M.sub ? '<button disabled ' : '<button ') : `<div class="opts">${items.map(([a, t]) => `<button class="${cls(a)}" data-mo="${esc(a)}" ${M.sub ? 'disabled' : ''}>${esc(lab(a))} ${esc(t)}</button>`).join('')}</div>`}${M.sub ? `<p class="note">${mine ? (mine === right ? '✓ 答对了' : '✗ 你选了 ' + esc(sh(mine)) + '，正确答案是 ' + esc(sh(right))) : '未作答 · 正确答案是 ' + esc(sh(right))}（已自动判分）</p>` : ''}`;
 }
 function pMock(m) {
   const M = NAV.mock;
@@ -1580,7 +1649,7 @@ function pCompare(m) {
 const FL = { deck: null, i: 0, res: [], flt: 'weak', mod: 0 };
 function flashDeck() {
   const seen = new Map();
-  for (const q of BANK) if (q.t === '名解' && q.a) { const k = q.q.replace(/\s/g, ''); if (!seen.has(k)) seen.set(k, [q]); else seen.get(k).push(q); }
+  for (const q of BANK) if (q.t === '名解' && q.a) { const k = dupKey(q); if (!seen.has(k)) seen.set(k, [q]); else seen.get(k).push(q); }
   let list = [...seen.values()];
   if (FL.mod) list = list.filter(g => qmod(g[0]) === FL.mod);
   const lv = g => Math.max(...g.map(q => qs(q.id).l || 0)), due = g => g.some(q => isDue(q.id));
@@ -2439,7 +2508,7 @@ function pDiag(m) {
   const right = q.t === '选择' ? keyLetter(q) : keyTF(q);
   m.innerHTML = head + `<div class="fl-prog"><span>第 ${R.i + 1} / ${R.items.length} 题</span><span class="sp"></span><span class="note">${it.m} ${esc(MODN[it.m])} · ${TLABEL[q.t]}</span></div><div class="fl-bar"><i style="width:${R.i / R.items.length * 100}%"></i></div>
     <div class="card" id="dgq"><p class="dg-q">${esc(q.q)}</p>
-    ${isObj ? `<div class="opts">${opts.map(([a, t]) => `<button class="opt" data-o="${esc(a)}">${q.t === '选择' ? esc(a) + '. ' : ''}${esc(t)}</button>`).join('')}</div>` : `<button class="btn" id="dgshow">看答案</button>`}
+    ${isObj ? `<div class="opts">${q.t === '判断' ? tfBtns('data-o') : opts.map(([a, t]) => `<button class="opt" data-o="${esc(a)}">${esc(a)}. ${esc(t)}</button>`).join('')}</div>` : `<button class="btn" id="dgshow">看答案</button>`}
     <div id="dgans" hidden><div class="ans" style="margin-top:12px">${isObj && !strip(q.a).trim().startsWith(right) ? `<p style="margin-top:0"><b>答案：${esc(q.key || '')}</b></p>` : ''}${q.a || ''}</div></div>
     <div class="row" id="dgnext" style="margin-top:12px" hidden></div></div>
     <div class="row" style="margin-top:10px"><button class="btn sm ghost" id="dgskip">不会，跳过</button><span class="sp"></span><button class="btn sm ghost" id="dgquit">先离开，下次接着做</button></div>`;

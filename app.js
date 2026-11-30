@@ -702,6 +702,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.7", "d": "2026-11-30", "t": "液态玻璃质感细化，底栏放大镜不再抽搐", "items": ["液态玻璃风格的卡片、底栏、顶栏按钮和题目行加了一圈细的边缘高光（左上角和右下角最亮），左上方多了一块柔和的弧形反光，看起来更像有厚度的玻璃；深色模式下亮边更收敛", "修好了底栏按住拖动时，放大镜里的图标一抽一抽的问题：镜框和里面放大的内容现在每一帧一起移动，不会再错开"]},
   {"v": "1.6", "d": "2026-11-30", "t": "选择题答案自检", "items": ["逐题核对了题库里全部 221 道选择题的答案", "改了 1 道：营养题库第 118 题「乳母蛋白质推荐量」，答案从 E（90 g）改为 B（80 g），按现行 DRIs 是 55 g + 25 g", "另有 7 道补了说明或标为「答案存疑」：干瘦型营养不良、胎儿出生时的铁储备、孕期叶酸量、叶酸开始补充的时间、孕中期蛋白质增量、蛋白质食品腐败的优势菌、陶瓷彩饰的金属迁移；存疑的题请对照课本原句"]},
   {"v": "1.5", "d": "2026-11-30", "t": "判断题新样式，重复题进度统一", "items": ["判断题的「对」「错」改成两个并排的大按钮，带圆形的勾和叉图标；选完后答对变绿、答错变红，正确的那个也会标出来。专项练习、每日自测、模拟卷、摸底诊断都是这个样式", "同一道题在不同来源重复出现时（包括写法略有不同的，比如 2026 真题的「食物的血糖生成指数」和名解清单的「食物的血糖生成指数（GI）」、「持久性有机物污染」和「持久性有机污染物」），在任何地方评分都会一起更新所有副本；名解闪卡里也只出一张", "已有的进度会自动补齐：只在其中一处评过分的，其他没评过的副本补成同样的进度（已有的评分不会被覆盖）"]},
   {"v": "1.4", "d": "2026-11-28", "t": "新功能改为可选", "items": ["摸底诊断、考纲地图、数字速记移到「设置 → 试验性功能」，默认关闭，需要时再打开", "摸底诊断关闭时，冲刺计划和复习路径不再按诊断结果调整顺序；打开后恢复，之前的诊断结果和数字卡记录都还在"]},
@@ -2820,12 +2821,24 @@ document.addEventListener('touchstart', e => {
   let st = null, swallow = 0;
   const items = bn => [...bn.querySelectorAll(':scope > a, :scope > button')];
   const nearest = (bn, x) => { let best = null, bd = 1e9; for (const it of items(bn)) { const r = it.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - x); if (d < bd) { bd = d; best = it; } } return best; };
+  /* 放大镜的位置每一帧由同一个缓动值同时写给镜框和里面放大的内容。
+     之前镜框用 CSS 过渡慢慢跟、里面的内容却立刻跳到新位置，两者对不上，拖动时放大的内容就会一抽一抽 */
   function place(x, S0 = st) {
+    const { br, w } = S0;
+    const cx = Math.max(br.left + w / 2 - 6, Math.min(br.right - w / 2 + 6, x));
+    S0.tl = cx - w / 2 - br.left;
+    if (S0.cl == null) S0.cl = S0.tl;
+    S0.lens.style.scale = S0.sc;
+    if (!S0.raf) S0.raf = requestAnimationFrame(() => tick(S0));
+  }
+  function tick(S0) {
+    S0.raf = 0;
+    const d = S0.tl - S0.cl; S0.cl = Math.abs(d) < .3 ? S0.tl : S0.cl + d * .32;
     const { lens, inner, br, w, h } = S0;
-    const cx = Math.max(br.left + w / 2 - 6, Math.min(br.right - w / 2 + 6, x)), left = cx - w / 2 - br.left;
-    lens.style.transform = `translate3d(${left}px, 0, 0) scale(${S0.sc})`;
-    inner.style.transform = `translate3d(${-left}px, ${(h - br.height) / 2}px, 0)`;
+    lens.style.transform = `translate3d(${S0.cl.toFixed(2)}px, 0, 0)`;
+    inner.style.transform = `translate3d(${(-S0.cl).toFixed(2)}px, ${(h - br.height) / 2}px, 0)`;
     inner.style.transformOrigin = `${w / 2}px ${h / 2}px`;
+    if (S0.cl !== S0.tl && lens.isConnected) S0.raf = requestAnimationFrame(() => tick(S0));
   }
   document.addEventListener('pointerdown', e => {
     const bn = e.target.closest('#bnav'); if (!bn || document.documentElement.getAttribute('data-skin') !== 'glass' || innerWidth > 860 || (e.pointerType === 'mouse' && e.button)) return;

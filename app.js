@@ -702,6 +702,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.15", "d": "2026-12-03", "t": "修正 iPad App 里模拟卷计时条的位置", "items": ["1.14 之后，在 iPad 主屏幕 App 里，模拟卷顶部的计时条离搜索框太远，中间空出一大块；现在它紧贴在搜索框下方，Claude 里的版本不受影响"]},
   {"v": "1.14", "d": "2026-12-03", "t": "模拟卷顶部计时条显示修正", "items": ["模拟卷顶部的标题和计时条之前是透明的，滚动时下面的题目会透出来，还会和浮动搜索框叠在一起；现在它停在搜索框下方，玻璃主题下改成圆角磨砂卡片", "按钮文字太长时会自动换行，不再挤到计时上"]},
   {"v": "1.13", "d": "2026-12-03", "t": "题型统计修正", "items": ["进度页「各题型掌握情况」里的情境分析之前一直是 0/0，现在会算上 8 道原创情境题", "这门课没有填空题，进度统计、专项练习和错题本的题型筛选里去掉了「填空」"]},
   {"v": "1.12", "d": "2026-12-03", "t": "简答、论述答案的分段和缺字修正", "items": ["答案按原文分段显示：「依据：」「意义：」这类小标题单独一行，行内连写的 1. 2. 3.、①②③ 和漏了点的「1构成…2对…」都拆成一条一条", "卫生学笔记有 7 道题之前被截断，现在补全：如蛋白质腐败的鉴定指标（TVBN、K 值等）、农药污染的间接途径、有毒金属的毒作用特点、转基因争论的反方观点、安全性评价的主要内容；另有 10 道题末尾混进了下一节的标题、截图编号或目录，已去掉", "改了约 50 处缺字、错字和串行：如「方便是食品」→方便食品、「③型糖尿病」→2 型糖尿病、「（ ）新资源食品」补上编号、「比列/比利」→比例、「引用葡萄酒」→饮用、「攻瑰红」→玫瑰红、「慢性个毒」→慢性中毒、活菌数「108/g」→10⁸/g、谷类与大豆营养对比题里谷类和大豆的内容串在一起的地方已拆开", "纠正一处原笔记的知识错误：恩诺沙星属于喹诺酮类，不是磺胺类，已改为磺胺嘧啶等并加注"]},
@@ -794,13 +795,20 @@ function pwaOffer(st) {
   const v = UPD.info || {};
   updDlg({ kick: UPD.ready ? '新版本已下载好' : '发现新版本', title: v.v ? `复习站 v${v.v}${v.t ? '：' + v.t.replace(/^复习站\s*[\d.]+[：:]\s*/, '') : ''}` : '复习站有新版本', notes: v.items || [], text: `当前 v${APP_VERSION} · 更新只要几秒，学习进度不会丢失`, status: st, spin: !!st, actions: st ? [] : [['later', '稍后'], [UPD.ready ? 'reload' : 'pwa', UPD.ready ? '立即刷新' : '立即更新', 'pri']] });
 }
+/* 点「立即更新」：等新版本真的下载并启用后才刷新。之前固定 15 秒就刷新，手机网络慢时新版本还没下完，刷新后还是旧版本 */
 async function pwaApply() {
   if (UPD.ready) return location.reload();
   UPD.busy = true; pwaOffer('正在下载新版本……');
   let done = false; const go = () => { if (!done) { done = true; location.reload(); } };
+  const fail = msg => { if (done) return; done = true; UPD.busy = false; updDlg({ kick: '这次没更新成功', title: '新版本还没下载完', text: msg, actions: [['later', '稍后'], ['pwa', '再试一次', 'pri']] }); };
   navigator.serviceWorker.addEventListener('controllerchange', go);
-  try { const g = await navigator.serviceWorker.getRegistration(); if (g) await g.update(); if (UPD.ready) go(); } catch (e) { }
-  setTimeout(go, 15000);
+  const watch = w => { if (!w) return; const on = () => { if (w.state === 'installed') w.postMessage('skipWaiting'); if (w.state === 'activated') go(); if (w.state === 'redundant') fail('下载中途出错了。检查一下网络，再点「再试一次」；如果一直不行，告诉我。'); }; w.addEventListener('statechange', on); on(); };
+  try {
+    const g = await navigator.serviceWorker.getRegistration();
+    if (g) { g.addEventListener('updatefound', () => watch(g.installing)); watch(g.installing || g.waiting); await g.update(); watch(g.installing || g.waiting); }
+    if (UPD.ready) go();
+  } catch (e) { }
+  setTimeout(() => fail('网络有点慢，新版本还在后台继续下载，下次打开复习站时会自动用上新版本。'), 90000);
 }
 if (UPD.pwa) {
   const had = !!navigator.serviceWorker.controller;

@@ -547,7 +547,7 @@ function qcard(q, o = {}) {
     <div class="row"><button class="btn pri" data-a="show">对答案</button>${featOn('labRecite') && answerPoints(q).length ? '<button class="btn" data-a="recite">背诵</button>' : ''}${q.a && ttsAvail() ? '<button class="btn" data-a="tts">朗读</button>' : ''}${S.settings.labFrame && !OBJ.includes(q.t) && frameFor(q) ? '<button class="btn" data-a="frame">答题框架</button>' : ''}<button class="btn" data-a="star">${s.w ? '已在错题本' : '加入错题本'}</button>${o.noNote ? '' : '<button class="btn ghost" data-a="note">笔记</button>'}<span class="sp"></span>${o.nav || ''}</div>
     <div class="frm-p" hidden></div>
     <div class="recite" hidden></div>
-    <div class="ans" hidden><div class="h">参考答案 ${q.src === '汇编' ? '· 来自你的答案汇编' : q.src === '补充' ? '· Claude 按教材补写，建议对照课本' : '· Claude 整理，建议核对'}${q.doubt ? '<span class="chip doubt">存疑</span>' : ''}</div>${q.a || '<p>暂无参考答案。</p>'}</div>
+    <div class="ans" hidden><div class="h">参考答案 ${q.docdef ? '· 来自你的名词解释文档' : q.src === '汇编' ? '· 来自你的答案汇编' : q.src === '补充' ? '· Claude 按教材补写，建议对照课本' : '· Claude 整理，建议核对'}${q.doubt ? '<span class="chip doubt">存疑</span>' : ''}</div>${q.a || '<p>暂无参考答案。</p>'}</div>
     <div class="ksc" hidden></div>
     <div class="ptc" hidden></div>
     <div class="row rt" hidden><span class="note">这题你答得怎样？</span><button class="btn r1" data-r="1">不会</button><button class="btn r2" data-r="2">模糊</button><button class="btn r3" data-r="3">掌握</button></div>
@@ -702,6 +702,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.10", "d": "2026-12-03", "t": "名词解释改用你的文档", "items": ["217 个名词解释里，有 187 个在你的《食品安全学名词解释》《食品营养学名词解释》里有对应词条，答案统一换成文档原文，答案上方标「来自你的名词解释文档」；其余 30 个文档里没有的保持原样", "写法不同的也对上了：如「三氯丙醇」对应氯丙醇、「终宿主」整段对应宿主的类型、营养学第 29 条（标题重复写成完全蛋白）对应半完全蛋白", "只改了明显的错别字（如顶锻→顶端、WTO→WHO、草酰基→草酰乙酸），意思不变", "有 5 条加了「注」：生物价（补上公式）、生物富集作用（和生物放大的区别）、节约蛋白质作用（原文写成蛋白质充足，应为碳水化合物充足）、必需氨基酸（原文把氨基酸写成蛋白质，已改正）、抗生酮作用（草酰基应为草酰乙酸，已改正）"]},
   {"v": "1.9", "d": "2026-12-03", "t": "机理图排版修正", "items": ["「生物富集与生物放大」：食物链上的几个框原来挤在一起互相重叠，箭头和「富集」「放大」标签被盖住；已重新排开", "另外 5 张机理图也修了排版：肉毒梭菌中毒和丙烯酰胺两张的框超出画面、文字溢出；王爷爷钙和维生素 D 那张的膳食指导框超出画面；风险分析的毒性指标框超出画面；HACCP 里 ③→④ 的箭头原来斜穿过 ②，现在 ④⑤⑥ 改成从下往上排，箭头不再交叉", "毒理学评价四阶段、蛋白质营养评价两张检查后没有问题"]},
   {"v": "1.8", "d": "2026-12-02", "t": "修正丙烯酰胺判断题", "items": ["安全题库判断题第 17 题：题干里的「天门冬氨酸」是原题库的笔误，应为天门冬酰胺（天冬酰胺）。已改正题干并加了说明；如果你之前按「错」作答被自动判成「不会」，可以在这题下面改成「掌握」", "安全题库选择题第 18 题（蛋白质食品的优势菌）去掉「答案存疑」：答案 D「腐败菌」和课本原句一致"]},
   {"v": "1.7", "d": "2026-11-30", "t": "液态玻璃质感细化，底栏放大镜不再抽搐", "items": ["液态玻璃风格的卡片、底栏、顶栏按钮和题目行加了一圈细的边缘高光（左上角和右下角最亮），左上方多了一块柔和的弧形反光，看起来更像有厚度的玻璃；深色模式下亮边更收敛", "修好了底栏按住拖动时，放大镜里的图标一抽一抽的问题：镜框和里面放大的内容现在每一帧一起移动，不会再错开"]},

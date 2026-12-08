@@ -702,6 +702,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.19", "d": "2026-12-08", "t": "开关位置和 iPad 上拖动开关的修正", "items": ["打开状态下白色滑块右边露出的绿色太多：之前被旧样式挡住，滑块停在离右边缘 4 点的地方，现在和左边一样只留 2 点", "修好了 iPad 上拖动开关的问题：打开时按住拖不动；关闭时往右拖过去，松手后仍然是关闭。现在两个方向都能拖，松手时滑块在哪边就是开还是关"]},
   {"v": "1.18", "d": "2026-12-08", "t": "开关换成 iPadOS 26 样式，按住有液态玻璃效果", "items": ["设置等页面里的开关改成 iPadOS 26 的样子：更宽的胶囊形开关，白色滑块也是胶囊形，打开时为绿色", "按住开关时，白色滑块会放大变成一块透明的液态玻璃，透出下面的颜色；按住可以左右拖动，松手时滑块在哪边就是开还是关", "点整行切换时也会有同样的玻璃动画；Material 主题保留原来的 Material 开关，iPhone 上仍然用系统原生开关"]},
   {"v": "1.17", "d": "2026-12-08", "t": "修复 iPad 主屏幕 App 更新不上", "items": ["1.15 起，已经装在主屏幕上的 App 检查更新时会一直沿用旧的缓存文件，所以总提示「新版本还没下载完」（网页版和 Claude 里的版本不受影响）。现在每个文件都按真实内容生成指纹，这次更新后就恢复正常", "1.16 的 D 值、Z 值、F 值等名解答案修正会随这次一起装上", "离线缓存和食品化学复习站分开存放：之前两个站共用一个缓存，一个站更新时会把另一个站的离线文件清掉"]},
   {"v": "1.16", "d": "2026-12-08", "t": "修正 6 个名词解释串了答案", "items": ["D 值、Z 值、F 值的答案之前都错成了 K 值的定义，GMP、ISO9000、T.T.T 的答案都错成了 HACCP 的定义；现在都换回你的名词解释文档里各自的定义", "原因是对照文档时把词条里的英文字母忽略了，「D值」「K值」被当成同一个词。已改成先按完整写法对照，全题库重新核对过，没有别的词条串答案"]},
@@ -3139,34 +3140,38 @@ syncReady.finally(() => setTimeout(showUpdate, 400));   // 同步完再判断要
     cur.moved = true; cur.p = Math.max(0, Math.min(1, (cur.on ? 1 : 0) + dx / TRAVEL));
     cur.b.classList.add('lg-drag'); cur.b.style.setProperty('--p', cur.p.toFixed(3));
   }, true);
+  document.addEventListener('touchmove', e => { if (cur && cur.moved) e.preventDefault(); }, { passive: false, capture: true });
   const end = e => {
     if (!cur || e.pointerId !== cur.id) return;
     const { b, moved, p, on, t } = cur; cur = null;
     b.classList.remove('lg-drag'); b.style.removeProperty('--p');
-    if (moved) b._lgSkip = (p > .5) === on; /* 拖完回到原来那边：吞掉随后的点击 */
-    if (e.type === 'pointercancel') b._lgSkip = false;
+    /* 拖动过：自己决定开关。iPad 上手指移动后系统不会再发 click，电脑上会发，所以随后的原生 click 一律吞掉 */
+    if (moved && e.type !== 'pointercancel') {
+      b._lgSkip = Date.now() + 700;
+      if ((p > .5) !== on) { b._lgP = p; b._lgSelf = true; try { b.click(); } finally { b._lgSelf = false; b._lgP = null; } }
+    }
     b._lgT = settle(b, Math.max(140, HOLD - (Date.now() - t)));
   };
   document.addEventListener('pointerup', end, true);
   document.addEventListener('pointercancel', end, true);
   document.addEventListener('click', e => {
-    const b = e.target.closest && e.target.closest('button.switch'); if (!b || !b._lgSkip) return;
-    b._lgSkip = false; e.preventDefault(); e.stopImmediatePropagation();
+    const b = e.target.closest && e.target.closest('button.switch'); if (!b || b._lgSelf || !(b._lgSkip > Date.now())) return;
+    b._lgSkip = 0; e.preventDefault(); e.stopImmediatePropagation();
   }, true);
   /* 页面重绘时开关会被换成新的元素：让新开关从旧位置滑过去，保留玻璃动画 */
   let last = null;
   document.addEventListener('click', e => {
     const b = e.target.closest && (e.target.closest('button.switch') || (e.target.closest('.ios-tog') || {}).querySelector?.('button.switch'));
-    last = b && live() ? { label: b.getAttribute('aria-label'), on: b.getAttribute('aria-checked') === 'true', t: Date.now(), el: b } : null;
+    last = b && live() ? { label: b.getAttribute('aria-label'), on: b.getAttribute('aria-checked') === 'true', p: b._lgP, t: Date.now(), el: b } : null;
     if (last && e.target.closest('.ios-tog') && !e.target.closest('button.switch')) { clearTimeout(b._lgT); b.classList.add('lg-press'); b._lgT = settle(b, HOLD); }
   }, true);
   new MutationObserver(() => {
     if (!last || Date.now() - last.t > 400 || document.contains(last.el)) return;
     const n = [...document.querySelectorAll('button.switch')].find(x => x.getAttribute('aria-label') === last.label);
     if (!n || n._lgDone) return;
-    const now = n.getAttribute('aria-checked') === 'true', was = last.on; last = null; n._lgDone = true;
+    const now = n.getAttribute('aria-checked') === 'true', was = last.on, p0 = last.p != null ? last.p : (was ? 1 : 0); last = null; n._lgDone = true;
     if (now === was) return;
-    n.classList.add('lg-press'); n.style.setProperty('--p', was ? 1 : 0); n.style.transition = 'none';
+    n.classList.add('lg-press'); n.style.setProperty('--p', p0); n.style.transition = 'none';
     requestAnimationFrame(() => requestAnimationFrame(() => { n.style.removeProperty('--p'); n.style.removeProperty('transition'); n._lgT = settle(n, HOLD); }));
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();

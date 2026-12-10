@@ -702,6 +702,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.24", "d": "2026-12-10", "t": "切换页面时玻璃卡片不再先变白", "items": ["玻璃主题下切换页面时，卡片会先显示成一块偏白的底，动画结束后才突然透出底图的颜色。原因是翻页动画让整页一起淡入，整页在半透明的那一下，里面的玻璃卡片看不到后面的底图", "现在整页不再一起淡入，改成每张卡片、每块内容各自淡入滑入，玻璃从第一帧起就透出底图的颜色；翻页的样子和以前一样"]},
   {"v": "1.23", "d": "2026-12-10", "t": "修正一道涂料判断题的答案", "items": ["「聚酰胺环氧树脂涂料属于容器内壁高温固化成膜涂料」原来的答案判 √ 是错的，已改为 ×：它是常温固化成膜涂料，多用于酒池等大型贮存容器内壁。答案里加了解释和常温／高温固化成膜涂料的对比", "知识点「金属容器与酸性食品」的内壁涂料部分补上了按成膜方式的分类", "如果你之前这题答「错」被判成了不会，可以在题目下面把掌握情况改回来，再从错题本移出"]},
   {"v": "1.22", "d": "2026-12-09", "t": "设置顶栏色差和遮挡滚动条的修正", "items": ["设置停在最顶上时，顶栏和窗口底色有色差：顶栏的渐变模糊层现在只在列表往上滚过之后才淡入，停在最顶上时和窗口底色完全一样", "顶栏不再挡住右边的滚动条：渐变层在最右边一小段渐渐变透明，滚动条一直看得见"]},
   {"v": "1.21", "d": "2026-12-09", "t": "设置顶栏改成 iPadOS 26 样式，按钮换成液态玻璃", "items": ["设置窗口的顶栏改成 iPadOS 26 的样子：内容可以从顶栏下面滚过去，顶栏从上到下渐渐变透明并带模糊，不再有分隔线", "顶栏的关闭、返回和 ⓘ 按钮换成圆形的液态玻璃按钮，按下时会微微放大；深色模式下是烟灰色玻璃。Material 主题保留原来的按钮"]},
@@ -973,6 +974,7 @@ function render() {
   if (changed) { const fwd = pi > render.lastIdx; m.className = (fwd ? 'turn ' : '') + 'pg-in ' + (fwd ? 'fwd' : 'back'); pageFlip(main, old, fwd); }
   render.last = p; render.lastIdx = pi;
   main.replaceChildren(m); f(m);
+  if (changed) glassPageIn(m);
   /* 设置窗口开着时，改动后同步刷新窗口里的内容（正在输入时不刷新，免得打断） */
   if (typeof syncBadge === 'function') syncBadge();
   if (SET.open) { const a = document.activeElement; if (!(a && a.closest && a.closest('.set-ov') && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) setFill(); }
@@ -986,6 +988,18 @@ function render() {
 /* 书本风格的翻页（两种方向都以书脊为轴，和真书一样）：
    往后翻：旧的一页放进一张浮在正文上的“纸”里，绕书脊掀起离开，新的一页在下面露出来；
    往前翻：旧的一页留在下面不动，新的一页从左边绕书脊翻过来，盖在旧页上 */
+/* 玻璃主题翻页：淡入不再放在整页容器上，而是放在每块玻璃（卡片、按钮）和每块普通内容自己身上。
+   整页容器一旦在做透明度动画，Safari 里它里面的玻璃就透不出后面的底图，会先显示成一块偏白的底，动画结束才突然透出颜色 */
+function glassPageIn(m) {
+  if (document.documentElement.getAttribute('data-skin') !== 'glass') return;
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const G = '.card, .kitem, .hero, .btn', out = [], vh = innerHeight + 80;
+  const walk = el => { for (const c of el.children) { if (c.matches(G) || !c.querySelector(G)) out.push(c); else walk(c); } };
+  walk(m);
+  const on = out.filter(c => { const r = c.getBoundingClientRect(); return r.bottom > -40 && r.top < vh && (r.width || r.height); });   /* 只动屏幕上看得见的，长列表不卡 */
+  on.forEach(c => c.classList.add('gl-a'));
+  setTimeout(() => on.forEach(c => c.classList.remove('gl-a')), 520);
+}
 function pageFlip(main, old, forward) {
   if (S.settings.skin !== 'book' || !old || !old.dataset.pg) return;
   if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;

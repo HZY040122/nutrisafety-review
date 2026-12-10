@@ -2,8 +2,8 @@
    每个文件按内容的指纹存一份：更新时只下载内容变了的文件（通常只有 app.js 和 index.html），
    没变的题库数据直接沿用，手机网络慢也能很快更新完。
    下载时跳过浏览器自己的网页缓存（cache: 'reload'），保证拿到的是服务器上的最新文件；每个文件失败会重试 3 次。 */
-const VERSION = 'ns-f2135e612a';
-const HASHES = {"index.html": "4cd7e647cc", "app.js": "36d912e402", "diagrams.js": "78ed8c243f", "data/bank.js": "be59f0f0da", "data/meta.js": "003c7ea176", "manifest.webmanifest": "ac8363b5fe", "icons/apple-touch-icon.png": "74ab62fd53", "icons/icon-192.png": "ffa5af1388", "icons/icon-512.png": "2b8fab852e"};
+const VERSION = 'ns-5cc1a57ad4';
+const HASHES = {"index.html": "6ed0891a9d", "app.js": "e5252dc2ac", "diagrams.js": "78ed8c243f", "data/bank.js": "be59f0f0da", "data/meta.js": "003c7ea176", "manifest.webmanifest": "ac8363b5fe", "icons/apple-touch-icon.png": "74ab62fd53", "icons/icon-192.png": "ffa5af1388", "icons/icon-512.png": "2b8fab852e"};
 const STORE = 'ns-files';
 const SCOPE = new URL(self.registration.scope);
 const keyOf = f => new URL(f + '?h=' + HASHES[f], SCOPE).href;

@@ -702,6 +702,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.27", "d": "2026-12-10", "t": "模拟卷新增「背真题」", "items": ["模拟卷「按年份做真题」新增「背真题」：选好年份点「背真题」，按题型列出这一年的全部真题，每题下面可以展开或收起参考答案", "顶栏可以直接换年份、一键全部展开或收起；点题目可以单独打开这道题练习、朗读和记笔记"]},
   {"v": "1.26", "d": "2026-12-10", "t": "主页面滚动条不再超出，回弹缩短调小", "items": ["主页面的滚动条在 App 里仍然伸到顶部：App 里负责滚动的是内容区，上一版只藏了整页的系统滚动条。现在内容区的系统滚动条也藏掉，换成从搜索栏下方开始的细条", "滚动条拉过头时缩短的幅度调小了一半，最多缩到原来的一半长"]},
   {"v": "1.25", "d": "2026-12-10", "t": "滚动条不再超出圆角和搜索栏", "items": ["滚动条不再伸到圆角和顶栏、搜索栏后面：设置窗口里，滚动条从顶栏下方开始、在窗口下面的圆角之前结束；主页面上，从搜索栏下方开始、在屏幕底部圆角之前结束（手机上在底部标签栏之上）", "滚动条换成和 iPadOS 一样的细条，滚动时出现、停下后淡出，拉过头时会变短。只在 iPad 和手机上换，电脑上保留原来可以拖动的滚动条"]},
   {"v": "1.24", "d": "2026-12-10", "t": "切换页面时玻璃卡片不再先变白", "items": ["玻璃主题下切换页面时，卡片会先显示成一块偏白的底，动画结束后才突然透出底图的颜色。原因是翻页动画让整页一起淡入，整页在半透明的那一下，里面的玻璃卡片看不到后面的底图", "现在整页不再一起淡入，改成每张卡片、每块内容各自淡入滑入，玻璃从第一帧起就透出底图的颜色；翻页的样子和以前一样"]},
@@ -1401,12 +1402,14 @@ function mockOpts(q, M) {
 }
 function pMock(m) {
   const M = NAV.mock;
+  if (!M && NAV.recite) return pRecite(m);
   if (!M) {
     m.innerHTML = `<div class="kick">MOCK EXAM · 150 分</div><h1>模拟卷</h1><p class="lead">按 2026 年卷型组卷：选择题 30 题（每题 1 分）、名词解释 10 题（每题 3 分）、简答题 10 题（每题 6 分）、论述题 3 题（每题 10 分，题量不够时用情境分析题补），满分 150 分，限时 180 分钟。也可以做 2026 年整套真题（回忆版，选择题只有 2 道）。交卷后对照参考答案给自己打分。</p>
     <div class="grid g2"><div class="card"><h3>按现行卷型组卷</h3><p class="note">按考纲各模块抽题，优先抽薄弱的题，每次组卷都不同。</p><button class="btn pri" id="mk1">开始一套模拟卷</button></div>
-    <div class="card"><h3>按年份做真题</h3><div class="row"><select id="my" aria-label="年份">${YEARS.map(y => `<option>${y}</option>`).join('')}</select><button class="btn" id="mk2">开始</button></div><p class="note">2026 年为回忆版，选择题只回忆出 2 道，满分按 2026 年分值估算，仅供参考。</p></div></div>
+    <div class="card"><h3>按年份做真题</h3><div class="row"><select id="my" aria-label="年份">${YEARS.map(y => `<option>${y}</option>`).join('')}</select><button class="btn" id="mk2">开始</button><button class="btn" id="mk3">背真题</button></div><p class="note">2026 年为回忆版，选择题只回忆出 2 道，满分按 2026 年分值估算，仅供参考。</p></div></div>
     <h2>历史成绩</h2>${S.mocks.length ? `<div class="tw"><table class="t"><tr><th>时间</th><th>试卷</th><th>得分</th><th>用时</th></tr>${S.mocks.slice().reverse().map(x => `<tr><td>${new Date(x.ts).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</td><td>${esc(x.title)}</td><td><b>${x.score}</b> / ${x.total}</td><td>${x.min != null ? x.min + " 分钟" : "—"}</td></tr>`).join('')}</table></div>` : '<p class="empty">还没有做过模拟卷。</p>'}`;
     $('#mk1').onclick = () => { NAV.mock = { title: '现行卷型模拟卷', ids: makeMock('mix'), start: Date.now(), sub: false, sc: {}, mix: true }; render(); };
+    $('#mk3').onclick = () => { NAV.recite = { y: +$('#my').value, open: {} }; render(); toTop(); };
     $('#mk2').onclick = () => { const y = +$('#my').value; NAV.mock = { title: y + ' 年真题', ids: makeMock('year', y), start: Date.now(), sub: false, sc: {} }; render(); };
     return;
   }
@@ -1449,6 +1452,32 @@ function pMock(m) {
     render(); toTop();
   };
   $('#quit').onclick = () => { clearInterval(M.tk); NAV.mock = null; render(); };
+}
+/* ---------- 背真题：按年份列出整套真题，答案可以一题题展开或收起 ---------- */
+function pRecite(m) {
+  const R = NAV.recite; R.open = R.open || {};
+  const ids = makeMock('year', R.y);
+  const groups = []; ids.forEach(id => { const k = BY[id].t; let g = groups.find(x => x.k === k); if (!g) groups.push(g = { k, ids: [] }); g.ids.push(id); });
+  const CN = ['一', '二', '三', '四', '五', '六', '七'];
+  const src = q => q.docdef ? '· 来自你的名词解释文档' : q.src === '汇编' ? '· 来自你的答案汇编' : q.src === '补充' ? '· Claude 按教材补写，建议对照课本' : '· Claude 整理，建议核对';
+  const allOpen = () => ids.length && ids.every(id => R.open[id]);
+  m.innerHTML = `<div class="sticky"><div class="row"><b>${R.y} 年真题 · 背诵</b><span class="note">${ids.length} 题</span><span class="sp"></span>
+    <select id="ry" aria-label="换一年">${YEARS.map(y => `<option${y === R.y ? ' selected' : ''}>${y}</option>`).join('')}</select>
+    <button class="btn sm" id="rall">${allOpen() ? '全部收起' : '全部展开'}</button><button class="btn sm ghost" id="rquit">返回</button></div></div>
+  <p class="note">先看题自己回想答案，再点「看答案」对照；点题目可以单独打开这道题，练习、朗读和记笔记。</p>
+  ${ids.length ? groups.map((g, gi) => `<h2>${CN[gi] || gi + 1}、${TLABEL[g.k]}${/[释析]$/.test(TLABEL[g.k]) ? '' : '题'}（${g.ids.length} 题）</h2><div class="list">${g.ids.map((id, i) => { const q = BY[id], on = !!R.open[id]; return `<div class="card q rc" data-id="${id}">
+    <div class="qtext" data-rq="${id}" style="cursor:pointer">${i + 1}. ${esc(q.q)}</div>${q.opts ? `<div class="note">${q.opts.map(([a, t]) => esc(a + '. ' + t)).join('　')}</div>` : ''}
+    <div class="row" style="margin-top:8px"><button class="btn sm${on ? ' pri' : ''}" data-rt="${id}" aria-expanded="${on}">${on ? '收起答案' : '看答案'}</button></div>
+    <div class="ans" data-ra="${id}"${on ? '' : ' hidden'} style="margin-top:8px"><div class="h">参考答案 ${src(q)}${q.doubt ? '<span class="chip doubt">存疑</span>' : ''}</div>${q.a || '<p>暂无参考答案。</p>'}</div></div>`; }).join('')}</div>`).join('') : '<p class="empty">这一年还没有收录真题。</p>'}`;
+  const setOne = (id, on) => { R.open[id] = on; const b = $(`[data-rt="${id}"]`, m), a = $(`[data-ra="${id}"]`, m); if (!b || !a) return; a.hidden = !on; b.textContent = on ? '收起答案' : '看答案'; b.classList.toggle('pri', on); b.setAttribute('aria-expanded', on); };
+  const syncAll = () => { $('#rall').textContent = allOpen() ? '全部收起' : '全部展开'; };
+  m.addEventListener('click', e => {
+    const t = e.target.closest('[data-rt]'); if (t) { setOne(t.dataset.rt, !R.open[t.dataset.rt]); syncAll(); return; }
+    const q = e.target.closest('[data-rq]'); if (q) openQ(q.dataset.rq);
+  });
+  $('#rall').onclick = () => { const on = !allOpen(); ids.forEach(id => setOne(id, on)); syncAll(); };
+  $('#ry').onchange = e => { NAV.recite = { y: +e.target.value, open: {} }; render(); toTop(); };
+  $('#rquit').onclick = () => { NAV.recite = null; render(); };
 }
 function saveMock(score, total) {
   const M = NAV.mock; const rec = { ts: M.start, title: M.title, score, total, min: Math.round(((M.end || Date.now()) - M.start) / 60000) };

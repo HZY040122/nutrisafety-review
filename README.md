@@ -9,6 +9,11 @@
 2. 点「分享」→「添加到主屏幕」→「添加」。
 3. 联网时从主屏幕图标打开一次，侧栏底部显示「已可离线使用」就装好了。
 
+## 安卓 App
+下载：https://hzy040122.github.io/nutrisafety-review/android/NutriSafetyReview.apk （始终是最新版）
+整个复习站打包在 App 里，断网可用；支持每日学习提醒，联网时自动检查新版本（读取 `android/latest.json`）。
+App 由 FoodChem 仓库的 `nutrisafety-android` 文件夹打包，新版本直接覆盖安装，进度保留。
+
 ## 账号同步
 和食品化学复习站共用同一个账号（Firebase 项目 foodchem），进度存在 `users/{uid}/courses/nutrisafety`，两门课分开保存。
 第一次使用前需要在 Firebase 控制台的 Firestore 安全规则里允许读写这个子文档（规则见仓库里的 `firestore.rules`）。

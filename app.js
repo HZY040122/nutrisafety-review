@@ -702,6 +702,7 @@ function openModal(node, title, opt = {}) {
 }
 /* ---------- 版本与更新日志：每次更新在最前面加一条，版本号变了，打开时就会弹一次更新说明 ---------- */
 const CHANGELOG = [
+  {"v": "1.28", "d": "2026-12-13", "t": "营养与安全复习站推出安卓 App", "items": ["推出安卓 App：题库、知识点、图解和模拟卷全部内置，断网也能用，学习进度保存在手机里", "和食品化学复习站的安卓 App 一样：支持每日学习提醒、朗读、触感反馈，联网时自动检查新版本并在 App 里直接安装", "网页版「设置 → 下载 App」新增安卓安装包下载"]},
   {"v": "1.27", "d": "2026-12-10", "t": "模拟卷新增「背真题」", "items": ["模拟卷「按年份做真题」新增「背真题」：选好年份点「背真题」，按题型列出这一年的全部真题，每题下面可以展开或收起参考答案", "顶栏可以直接换年份、一键全部展开或收起；点题目可以单独打开这道题练习、朗读和记笔记"]},
   {"v": "1.26", "d": "2026-12-10", "t": "主页面滚动条不再超出，回弹缩短调小", "items": ["主页面的滚动条在 App 里仍然伸到顶部：App 里负责滚动的是内容区，上一版只藏了整页的系统滚动条。现在内容区的系统滚动条也藏掉，换成从搜索栏下方开始的细条", "滚动条拉过头时缩短的幅度调小了一半，最多缩到原来的一半长"]},
   {"v": "1.25", "d": "2026-12-10", "t": "滚动条不再超出圆角和搜索栏", "items": ["滚动条不再伸到圆角和顶栏、搜索栏后面：设置窗口里，滚动条从顶栏下方开始、在窗口下面的圆角之前结束；主页面上，从搜索栏下方开始、在屏幕底部圆角之前结束（手机上在底部标签栏之上）", "滚动条换成和 iPadOS 一样的细条，滚动时出现、停下后淡出，拉过头时会变短。只在 iPad 和手机上换，电脑上保留原来可以拖动的滚动条"]},
@@ -833,7 +834,7 @@ if (HAS_UPD) {
 }
 /* ---------- 下载 App：苹果设备添加到主屏幕；安卓下载安装包（始终指向最新版） ---------- */
 const PWA_URL = 'https://hzy040122.github.io/nutrisafety-review/';
-const APK_URL = '';
+const APK_URL = 'https://hzy040122.github.io/nutrisafety-review/android/NutriSafetyReview.apk';
 function downloadSection() {
   const ua = navigator.userAgent, apple = /iPad|iPhone|iPod|Macintosh/.test(ua) && 'ontouchend' in document, android = /Android/i.test(ua);
   const standalone = window.__PWA && ((window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone);

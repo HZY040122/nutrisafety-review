@@ -2,8 +2,8 @@
    每个文件按内容的指纹存一份：更新时只下载内容变了的文件（通常只有 app.js 和 index.html），
    没变的题库数据直接沿用，手机网络慢也能很快更新完。
    下载时跳过浏览器自己的网页缓存（cache: 'reload'），保证拿到的是服务器上的最新文件；每个文件失败会重试 3 次。 */
-const VERSION = 'ns-46e0512a76';
-const HASHES = {"index.html": "9c44bd3839", "app.js": "a2012fa734", "diagrams.js": "78ed8c243f", "data/bank.js": "be59f0f0da", "data/meta.js": "003c7ea176", "manifest.webmanifest": "ac8363b5fe", "icons/apple-touch-icon.png": "74ab62fd53", "icons/icon-192.png": "ffa5af1388", "icons/icon-512.png": "2b8fab852e"};
+const VERSION = 'ns-47bafb04a3';
+const HASHES = {"index.html": "9c44bd3839", "app.js": "c64acdadff", "diagrams.js": "78ed8c243f", "data/bank.js": "be59f0f0da", "data/meta.js": "003c7ea176", "manifest.webmanifest": "ac8363b5fe", "icons/apple-touch-icon.png": "74ab62fd53", "icons/icon-192.png": "ffa5af1388", "icons/icon-512.png": "2b8fab852e"};
 const STORE = 'ns-files';
 const SCOPE = new URL(self.registration.scope);
 const keyOf = f => new URL(f + '?h=' + HASHES[f], SCOPE).href;
@@ -46,7 +46,9 @@ self.addEventListener('fetch', e => {
   const u = new URL(req.url);
   if (u.origin !== SCOPE.origin || !u.pathname.startsWith(SCOPE.pathname)) return;
   let f = decodeURIComponent(u.pathname.slice(SCOPE.pathname.length));
-  if (f === '' || req.mode === 'navigate') f = 'index.html';
+  /* 只有打开网站首页才给缓存里的网页；android/ 安装包、latest.json 等具体文件必须走网络，
+     否则装过离线缓存的浏览器直接打开下载地址时，看到的会是网页而不是安装包 */
+  if (f === '' || (req.mode === 'navigate' && !f.startsWith('android/') && !/\.[a-z0-9]+$/i.test(f))) f = 'index.html';
   if (!HASHES[f]) return;   /* version.json、splash 等不在清单里的文件直接走网络 */
   /* 缓存里没有（比如被清掉了）就从网络取，顺手补回缓存，下次离线也能用 */
   e.respondWith(caches.open(STORE).then(c => c.match(keyOf(f)).then(hit => hit || fetch(req).then(r => {

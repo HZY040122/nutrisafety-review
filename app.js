@@ -2055,7 +2055,7 @@ async function hbRender(mods, title, sub, onPage) {
   const SC = 1.6, W = Math.round(595.28 * SC * 1.25), H = Math.round(841.89 * SC * 1.25);   /* 约 150 dpi */
   const u = W / 595.28, M = 44 * u, CW = W - 2 * M, BOT = H - 46 * u;
   const FF = '"PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Source Han Sans SC","Microsoft YaHei",sans-serif';
-  const C = { ink: '#1f1e1c', mut: '#7a756b', acc: '#b4532e', line: '#e4ded2', soft: '#f6efe6' };
+  const C = { ink: '#1f1e1c', mut: '#7a756b', acc: '#1f7f7b', line: '#e4ded2', soft: '#f6efe6' };
   const f = (sz, b) => `${b ? 600 : 400} ${sz * u}px ${FF}`;
   const out = []; let cv, cx, y = 0, pg = 0;
   const NOSTART = '，。、；：？！）」』》〉】,.;:?!)%';
